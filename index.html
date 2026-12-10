@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FO MANAGEMENT SYSTEM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+  :root {
+    --primary: #0073C0;
+    --primary-dark: #005A9C;
+    --primary-light: #e0f2fe;
+    --success: #00a65a;
+    --warning: #f59e0b;
+    --danger: #dc2626;
+    --bg: #eef2f6;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; width: 100%; }
+
+  #netBanner {
+    display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 999999;
+    padding: 8px 14px; text-align: center; font-size: 12px; font-weight: 700; color: #fff;
+  }
+  #netBanner.offline { display: block; background: var(--danger); }
+  #netBanner.connecting { display: block; background: var(--warning); color: #111; }
+
+  #toastBox {
+    position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 24px;
+    font-size: 13px; font-weight: 500; z-index: 999999; display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25); max-width: 92vw; text-align: center;
+  }
+
+  #globalLoader {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(3px);
+    z-index: 999998; display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .loader-card { background: #fff; padding: 24px 32px; border-radius: 14px; text-align: center; max-width: 320px; }
+  .spinner {
+    width: 38px; height: 38px; border: 4px solid #e2e8f0; border-top: 4px solid var(--primary);
+    border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .auth-wrapper {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 18px; background: linear-gradient(135deg, var(--primary) 0%, #003b6b 100%);
+  }
+  .auth-box {
+    background: #fff; width: 100%; max-width: 430px; border-radius: 16px;
+    padding: 28px 24px; box-shadow: 0 20px 45px rgba(0,0,0,0.28);
+  }
+  .auth-logo {
+    width: 54px; height: 54px; border-radius: 14px; background: var(--primary);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 800; margin: 0 auto 12px;
+  }
+  .auth-box h1 { font-size: 21px; color: var(--primary); text-align: center; font-weight: 800; }
+  .auth-sub { font-size: 12px; color: var(--muted); text-align: center; margin: 4px 0 20px; }
+
+  .form-group { margin-bottom: 13px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+  .form-control {
+    width: 100%; min-height: 44px; padding: 10px 12px; border: 1.5px solid #cbd5e1;
+    border-radius: 8px; font-size: 14px; color: var(--text); background: #f8fafc;
+  }
+  .form-control:focus { outline: none; border-color: var(--primary); background: #fff; }
+  .pass-wrap { position: relative; }
+  .pass-toggle {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--primary); font-weight: 700; font-size: 12px; cursor: pointer; padding: 6px;
+  }
+
+  .btn {
+    min-height: 44px; padding: 10px 16px; border: none; border-radius: 8px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; gap: 6px; transition: 0.15s; text-decoration: none;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-warning { background: var(--warning); color: #111; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-dark { background: #1e293b; color: #fff; }
+  .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+  .btn-sm { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+  .btn-block { width: 100%; }
+
+  #appShell { display: none; min-height: 100vh; padding-bottom: 76px; }
+  .sticky-header {
+    position: sticky; top: 0; z-index: 100; background: var(--primary); color: #fff;
+    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.14);
+  }
+  .header-title { font-size: 16px; font-weight: 700; }
+  .header-sub { font-size: 11px; opacity: 0.88; }
+  .role-chip {
+    background: rgba(255,255,255,0.2); padding: 3px 9px; border-radius: 12px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px;
+  }
+
+  .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 900; display: none; }
+  .drawer {
+    position: fixed; top: 0; left: -290px; width: 275px; height: 100%; background: #fff;
+    z-index: 901; transition: left 0.25s ease; display: flex; flex-direction: column;
+    box-shadow: 4px 0 20px rgba(0,0,0,0.2);
+  }
+  .drawer.open { left: 0; }
+  .drawer-head { background: var(--primary); color: #fff; padding: 22px 18px; }
+  .drawer-list { list-style: none; overflow-y: auto; flex: 1; padding: 8px 0; }
+  .drawer-list li {
+    padding: 13px 20px; font-size: 14px; font-weight: 500; border-bottom: 1px solid #f1f5f9;
+    cursor: pointer; display: flex; align-items: center; gap: 10px;
+  }
+  .drawer-list li:hover, .drawer-list li.active { background: var(--primary-light); color: var(--primary); font-weight: 700; }
+
+  .page-wrap { max-width: 1280px; margin: 0 auto; padding: 14px; }
+  .section { display: none; animation: fadeIn 0.2s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 16px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.06); margin-bottom: 14px; border: 1px solid var(--border);
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 8px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .card-head h2 { font-size: 15.5px; color: var(--primary); font-weight: 700; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi-card {
+    background: #fff; border-radius: 11px; padding: 13px; border-left: 4px solid var(--primary);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .kpi-card.green { border-left-color: var(--success); }
+  .kpi-card.amber { border-left-color: var(--warning); }
+  .kpi-card.red { border-left-color: var(--danger); }
+  .kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .kpi-val { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 4px; }
+
+  .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .quick-tile {
+    background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 11px 6px;
+    text-align: center; cursor: pointer; font-size: 11.5px; font-weight: 700; color: #1e293b;
+  }
+  .quick-tile .ico { font-size: 20px; display: block; margin-bottom: 4px; }
+  .quick-tile:active { background: var(--primary-light); border-color: var(--primary); }
+
+  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .full-col { grid-column: 1 / -1; }
+
+  .filter-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .filter-strip .form-control { flex: 1; min-width: 140px; min-height: 38px; padding: 7px 10px; font-size: 13px; }
+
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.data-table th {
+    background: #f1f5f9; color: #334155; font-weight: 700; text-align: left;
+    padding: 10px 8px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;
+  }
+  table.data-table td { padding: 9px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+
+  .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .b-new, .b-pending { background: #fef3c7; color: #92400e; }
+  .b-approved, .b-verified, .b-active { background: #dcfce7; color: #166534; }
+  .b-disbursed { background: #dbeafe; color: #1e40af; }
+  .b-rejected, .b-cancelled, .b-inactive { background: #fee2e2; color: #991b1b; }
+
+  .chart-bar-row { margin-bottom: 8px; }
+  .chart-bar-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; font-weight: 600; }
+  .chart-track { background: #e2e8f0; height: 10px; border-radius: 6px; overflow: hidden; }
+  .chart-fill { background: var(--primary); height: 100%; border-radius: 6px; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fff;
+    border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+    align-items: center; z-index: 200; box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  }
+  .bnav-item {
+    flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: var(--muted);
+    cursor: pointer; padding: 6px 2px; border: none; background: none;
+  }
+  .bnav-item span { display: block; font-size: 19px; margin-bottom: 2px; }
+  .bnav-item.active { color: var(--primary); font-weight: 800; }
+
+  .fab {
+    position: fixed; bottom: 78px; right: 18px; width: 56px; height: 56px; border-radius: 50%;
+    background: var(--primary); color: #fff; border: none; font-size: 26px; font-weight: 700;
+    box-shadow: 0 6px 18px rgba(0,115,192,0.45); cursor: pointer; z-index: 190;
+  }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 950;
+    display: none; align-items: center; justify-content: center; padding: 14px; overflow-y: auto;
+  }
+  .modal-card {
+    background: #fff; width: 100%; max-width: 720px; border-radius: 14px; padding: 18px;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 18px 40px rgba(0,0,0,0.3);
+  }
+
+  .scanner-stage {
+    background: #0f172a; border-radius: 10px; overflow: hidden; position: relative;
+    min-height: 240px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+  }
+  #scannerVideo, #cropCanvas { max-width: 100%; max-height: 360px; display: block; }
+  .doc-frame-guide {
+    position: absolute; inset: 14px; border: 2px dashed #38bdf8; border-radius: 8px; pointer-events: none;
+  }
+  .page-thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; }
+  .thumb-item {
+    border: 2px solid #cbd5e1; border-radius: 8px; padding: 4px; text-align: center;
+    cursor: pointer; min-width: 74px; background: #fff;
+  }
+  .thumb-item.active { border-color: var(--primary); background: var(--primary-light); }
+  .thumb-item img { width: 62px; height: 82px; object-fit: cover; border-radius: 4px; display: block; margin: 0 auto 3px; }
+  .diff-ok { color: var(--success); font-weight: 700; }
+  .diff-warn { color: var(--warning); font-weight: 700; }
+
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff !important; }
+    .sticky-header, .bottom-nav, .fab, .no-print, .drawer, .drawer-backdrop { display: none !important; }
+    #appShell { padding-bottom: 0 !important; }
+    .card { box-shadow: none !important; border: 1px solid #000 !important; }
+  }
+
+</style>
+</head>
+<body>
+
+  <div id="netBanner"></div>
+  <div id="toastBox"></div>
+  <div id="globalLoader">
+    <div class="loader-card">
+      <div class="spinner"></div>
+      <div id="loaderText" style="font-weight:700;color:#0073C0;">Loading...</div>
+    </div>
+  </div>
+
+  <!-- 1. FIRST-TIME SUPER ADMIN SETUP -->
+  <div id="setupScreen" class="auth-wrapper" style="display:none;">
+    <div class="auth-box">
+      <div class="auth-logo">FO</div>
+      <h1>CREATE SUPER ADMIN</h1>
+      <div class="auth-sub">First-Time System Initialization • Google Sheets & Drive Backend</div>
+      <div class="form-group"><label>Full Name *</label><input type="text" id="setupName" class="form-control" placeholder="Enter Full Name" /></div>
+      <div class="form-group"><label>Mobile *</label><input type="tel" id="setupMobile" maxlength="10" class="form-control" placeholder="10-digit Mobile Number" /></div>
+      <div class="form-group"><label>Email *</label><input type="email" id="setupEmail" class="form-control" placeholder="admin@company.com" /></div>
+      <div class="form-group">
+        <label>Password *</label>
+        <div class="pass-wrap">
+          <input type="password" id="setupPass" class="form-control" placeholder="Min 6 characters" />
+          <button type="button" class="pass-toggle" onclick="togglePass('setupPass', this)">SHOW</button>
+        </div>
+      </div>
+      <div class="form-group"><label>Confirm Password *</label><input type="password" id="setupConfirmPass" class="form-control" placeholder="Repeat Password" /></div>
+      <button type="button" class="btn btn-primary btn-block" onclick="submitFirstSetup()">CREATE SUPER ADMIN</button>
+    </div>
+  </div>
+
+  <!-- 2. LOGIN SCREEN -->
+  <div id="loginScreen" class="auth-wrapper" style="display:none;">
+    <div class="auth-box">
+      <div class="auth-logo">FO</div>
+      <h1>FO MANAGEMENT SYSTEM</h1>
+      <div class="auth-sub">Digital Operations • Customer Management • Sanction Document Management</div>
+
+
+
+      <div class="form-group">
+        <label>User ID / Mobile Number</label>
+        <input type="text" id="loginUser" class="form-control" placeholder="USR-00001 or 10-digit Mobile" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="loginPass" class="form-control" placeholder="Enter Password" onkeypress="if(event.key==='Enter') handleLogin()" />
+          <button type="button" class="pass-toggle" onclick="togglePass('loginPass', this)">SHOW</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:12.5px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="rememberSession" checked /> Remember session
+        </label>
+        <a href="javascript:void(0)" onclick="showToast('Contact Super Admin / Branch Admin to reset your password.')" style="color:#0073C0;font-weight:700;text-decoration:none;">FORGOT PASSWORD</a>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" onclick="handleLogin()">LOGIN</button>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0;text-align:center;">
+        <div style="font-size:12px;color:#64748b;margin-bottom:8px;">New Field Officer / Staff?</div>
+        <button type="button" class="btn btn-outline btn-block" onclick="openSelfRegisterScreen()">REGISTER NEW ACCOUNT</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 2B. STAFF / FO SELF-REGISTRATION SCREEN -->
+  <div id="registerScreen" class="auth-wrapper" style="display:none;">
+    <div class="auth-box">
+      <div class="auth-logo">FO</div>
+      <h1>STAFF REGISTRATION</h1>
+      <div class="auth-sub">Create FO / Staff Account (Requires Admin Activation)</div>
+      <div class="form-group"><label>Full Name *</label><input type="text" id="regName" class="form-control" placeholder="Enter Full Name" /></div>
+      <div class="form-group"><label>Employee ID *</label><input type="text" id="regEmpId" class="form-control" placeholder="e.g. EMP-2000538" /></div>
+      <div class="form-group"><label>Mobile Number *</label><input type="tel" id="regMobile" maxlength="10" class="form-control" placeholder="10-digit Mobile Number" /></div>
+      <div class="form-group"><label>Email</label><input type="email" id="regEmail" class="form-control" placeholder="you@example.com" /></div>
+      <div class="form-group"><label>Branch Code / ID</label><input type="text" id="regBranch" class="form-control" value="BR-00001" placeholder="e.g. BR-00001" /></div>
+      <div class="form-group">
+        <label>Password *</label>
+        <div class="pass-wrap">
+          <input type="password" id="regPass" class="form-control" placeholder="Min 6 characters" />
+          <button type="button" class="pass-toggle" onclick="togglePass('regPass', this)">SHOW</button>
+        </div>
+      </div>
+      <div class="form-group"><label>Confirm Password *</label><input type="password" id="regConfirmPass" class="form-control" placeholder="Repeat Password" /></div>
+      <button type="button" class="btn btn-success btn-block" onclick="submitSelfRegistration()">SUBMIT REGISTRATION</button>
+      <div style="text-align:center;margin-top:12px;">
+        <a href="javascript:void(0)" onclick="backToLoginScreen()" style="color:#0073C0;font-weight:700;font-size:13px;text-decoration:none;">← Back to Login</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MAIN APPLICATION SHELL -->
+  <div id="appShell">
+    <header class="sticky-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button type="button" onclick="toggleDrawer()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">☰</button>
+        <div>
+          <div class="header-title" id="headerGreeting">FO MANAGEMENT SYSTEM</div>
+          <div class="header-sub" id="headerSub">Digital Operations • Sanction Tracking</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" onclick="navigate('notifications')" style="background:rgba(255,255,255,0.18);border:none;color:#fff;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:13px;">🔔 <span id="notifCount">0</span></button>
+        <span class="role-chip" id="headerRoleBadge">ROLE</span>
+      </div>
+    </header>
+
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer()"></div>
+    <nav class="drawer" id="appDrawer">
+      <div class="drawer-head">
+        <div style="font-size:17px;font-weight:800;" id="drawerUserName">User</div>
+        <div style="font-size:12px;opacity:0.9;margin-top:3px;" id="drawerUserMeta">ID • Branch</div>
+      </div>
+      <ul class="drawer-list" id="drawerMenuList"></ul>
+    </nav>
+
+    <main class="page-wrap">
+      <div class="card no-print" style="padding:10px 12px;">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="globalSearchInput" class="form-control" style="min-height:38px;" placeholder="Global Search: Customer, Mobile, DO ID, FO, Dealer, Model, Loan ID..." oninput="runGlobalSearch()" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="runGlobalSearch()">Search</button>
+        </div>
+        <div id="globalSearchResults" style="margin-top:8px;display:none;"></div>
+      </div>
+
+      <section id="sec-dashboard" class="section active">
+        <div class="card no-print" style="padding:12px;">
+          <div class="filter-strip" style="margin-bottom:0;">
+            <select id="dashDatePreset" class="form-control" onchange="onDashFilterChange()">
+              <option value="ALL">ALL DATES</option>
+              <option value="TODAY">Today</option>
+              <option value="YESTERDAY">Yesterday</option>
+              <option value="LAST7">Last 7 Days</option>
+              <option value="WEEK">This Week</option>
+              <option value="MONTH">This Month</option>
+              <option value="LASTMONTH">Last Month</option>
+              <option value="CUSTOM">Custom Date Range</option>
+            </select>
+            <input type="date" id="dashFromDate" class="form-control" style="display:none;" onchange="onDashFilterChange()" />
+            <input type="date" id="dashToDate" class="form-control" style="display:none;" onchange="onDashFilterChange()" />
+            <select id="dashBranchFilter" class="form-control admin-only-filter" onchange="onDashFilterChange()"><option value="ALL">ALL BRANCHES</option></select>
+            <select id="dashFoFilter" class="form-control admin-only-filter" onchange="onDashFilterChange()"><option value="ALL">ALL FO</option></select>
+            <select id="dashDealerFilter" class="form-control" onchange="onDashFilterChange()"><option value="ALL">ALL DEALERS</option></select>
+            <select id="dashModelFilter" class="form-control" onchange="onDashFilterChange()"><option value="ALL">ALL MODELS</option></select>
+            <select id="dashStatusFilter" class="form-control" onchange="onDashFilterChange()">
+              <option value="ALL">ALL STATUS</option>
+              <option value="New">New</option><option value="Pending">Pending</option>
+              <option value="Approved">Approved</option><option value="Rejected">Rejected</option>
+              <option value="Disbursed">Disbursed</option><option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="quick-grid no-print" id="quickActionsGrid"></div>
+        <div class="kpi-grid" id="dashboardKpis"></div>
+
+        <div class="grid-form">
+          <div class="card">
+            <div class="card-head"><h2>DO Status & Channel Distribution</h2></div>
+            <div id="statusChartBox"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Today's Follow-ups</h2>
+              <button class="btn btn-outline btn-sm" onclick="navigate('followups')">View All</button>
+            </div>
+            <div id="todayFollowupsBox"></div>
+          </div>
+        </div>
+
+        <div class="grid-form" id="enterpriseChartsRow">
+          <div class="card">
+            <div class="card-head"><h2>FO-wise & Dealer-wise DO Volume</h2></div>
+            <div id="foDealerChartBox"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Model-wise & Document Upload Trend</h2></div>
+            <div id="modelDocChartBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-customers" class="section">
+        <div class="card" id="customerFormCard">
+          <div class="card-head"><h2>Customer Registration / Edit</h2></div>
+          <div class="grid-form">
+            <input type="hidden" id="editCustomerId" />
+            <div class="form-group"><label>Customer Name *</label><input type="text" id="cName" class="form-control" /></div>
+            <div class="form-group"><label>Mobile *</label><input type="tel" id="cMobile" maxlength="10" class="form-control" /></div>
+            <div class="form-group"><label>Alternate Mobile</label><input type="tel" id="cAltMobile" maxlength="10" class="form-control" /></div>
+            <div class="form-group"><label>Date of Birth</label><input type="date" id="cDob" class="form-control" /></div>
+            <div class="form-group"><label>Gender</label><select id="cGender" class="form-control"><option>Male</option><option>Female</option><option>Other</option></select></div>
+            <div class="form-group"><label>City</label><input type="text" id="cCity" class="form-control" /></div>
+            <div class="form-group"><label>District</label><input type="text" id="cDistrict" class="form-control" /></div>
+            <div class="form-group"><label>PIN Code</label><input type="text" id="cPin" maxlength="6" class="form-control" /></div>
+            <div class="form-group"><label>PAN (ABCDE1234F)</label><input type="text" id="cPan" maxlength="10" class="form-control" /></div>
+            <div class="form-group"><label>Aadhaar (12 Digits)</label><input type="text" id="cAadhaar" maxlength="12" class="form-control" /></div>
+            <div class="form-group"><label>Occupation</label><input type="text" id="cOccupation" class="form-control" /></div>
+            <div class="form-group"><label>Monthly Income (₹)</label><input type="number" id="cIncome" class="form-control" /></div>
+            <div class="form-group"><label>Dealer</label><select id="cDealer" class="form-control"></select></div>
+            <div class="form-group"><label>Remarks</label><input type="text" id="cRemarks" class="form-control" /></div>
+            <div class="form-group full-col"><label>Full Address *</label><input type="text" id="cAddress" class="form-control" /></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button type="button" class="btn btn-success" onclick="submitCustomerForm()">Save Customer</button>
+            <button type="button" class="btn btn-dark" onclick="clearCustomerForm()">Clear</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Customer Directory</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-outline btn-sm" onclick="exportModuleCSV('customers')">Export CSV</button>
+              <button class="btn btn-dark btn-sm" onclick="window.print()">Print</button>
+            </div>
+          </div>
+          <div class="filter-strip">
+            <input type="text" id="custSearch" class="form-control" placeholder="Search Name, ID, Mobile, PIN..." oninput="renderCustomersTable()" />
+          </div>
+          <div class="table-wrap"><table class="data-table" id="customersTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-dos" class="section">
+        <div class="card" id="doFormCard">
+          <div class="card-head"><h2>Create / Update Delivery Order (DO)</h2></div>
+          <div class="grid-form">
+            <input type="hidden" id="editDoId" />
+            <div class="form-group"><label>Date *</label><input type="date" id="doDate" class="form-control" /></div>
+            <div class="form-group"><label>Select Existing Customer</label><select id="doCustomerSelect" class="form-control" onchange="fillCustomerIntoDo()"></select></div>
+            <div class="form-group"><label>Customer Name *</label><input type="text" id="doCustName" class="form-control" /></div>
+            <div class="form-group"><label>Mobile *</label><input type="tel" id="doMobile" maxlength="10" class="form-control" /></div>
+            <div class="form-group"><label>Dealer *</label><select id="doDealerSelect" class="form-control"></select></div>
+            <div class="form-group"><label>Model *</label><select id="doModelSelect" class="form-control" onchange="fillModelPrice()"></select></div>
+            <div class="form-group"><label>Model Price (₹)</label><input type="number" id="doModelPrice" class="form-control" /></div>
+            <div class="form-group"><label>Finance Amount (₹) *</label><input type="number" id="doFinanceAmt" class="form-control" /></div>
+            <div class="form-group"><label>Down Payment (₹)</label><input type="number" id="doDpAmt" class="form-control" /></div>
+            <div class="form-group"><label>Tenure</label><input type="text" id="doTenure" class="form-control" value="12 Months" /></div>
+            <div class="form-group" id="doStatusGroup" style="display:none;">
+              <label>DO Status</label>
+              <select id="doStatus" class="form-control">
+                <option>New</option><option>Pending</option><option>Approved</option>
+                <option>Rejected</option><option>Disbursed</option><option>Cancelled</option>
+              </select>
+            </div>
+            <div class="form-group full-col"><label>Remarks</label><input type="text" id="doRemarks" class="form-control" /></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button type="button" class="btn btn-primary" onclick="submitDoForm()">Save DO Record</button>
+            <button type="button" class="btn btn-dark" onclick="clearDoForm()">Reset</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Date-wise DO Management</h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="filterDosQuick('TODAY')">Today's DO</button>
+              <button class="btn btn-outline btn-sm" onclick="filterDosQuick('ALL')">All DO</button>
+              <button class="btn btn-success btn-sm" onclick="exportModuleCSV('dos')">CSV</button>
+              <button class="btn btn-dark btn-sm" onclick="window.print()">Print</button>
+            </div>
+          </div>
+          <div class="filter-strip">
+            <select id="doListPreset" class="form-control" onchange="renderDosTable()">
+              <option value="ALL">All Dates</option><option value="TODAY">Today</option><option value="YESTERDAY">Yesterday</option>
+              <option value="LAST7">Last 7 Days</option><option value="WEEK">This Week</option><option value="MONTH">This Month</option><option value="LASTMONTH">Last Month</option>
+            </select>
+            <select id="doListStatus" class="form-control" onchange="renderDosTable()">
+              <option value="ALL">All Status</option><option>New</option><option>Pending</option><option>Approved</option>
+              <option>Rejected</option><option>Disbursed</option><option>Cancelled</option>
+            </select>
+            <input type="text" id="doSearch" class="form-control" placeholder="Search DO ID, Customer, Dealer, Model..." oninput="renderDosTable()" />
+          </div>
+          <div class="table-wrap"><table class="data-table" id="dosTable"></table></div>
+        </div>
+      </section>
+
+      <div id="sec-scanner" class="section">
+  <div class="card">
+    <div class="card-head">
+      <h2>SANCTION LETTER SCANNER</h2>
+      <button class="btn btn-dark btn-sm" onclick="navigate('dos')">Back to DO</button>
+    </div>
+
+    <div class="grid-form" style="margin-bottom:10px;">
+      <div class="form-group">
+        <label>Select DO Record *</label>
+        <select id="scanDoSelect" class="form-control" onchange="onScanDoChange()"></select>
+      </div>
+      <div class="form-group">
+        <label>Customer / Branch Info</label>
+        <input type="text" id="scanDoMeta" class="form-control" readonly placeholder="Select a DO to link sanction letter" />
+      </div>
+    </div>
+
+    <div class="scanner-stage">
+      <video id="scannerVideo" autoplay playsinline style="display:none;"></video>
+      <canvas id="cropCanvas" style="display:none;"></canvas>
+      <div id="scannerPlaceholder" style="color:#cbd5e1;text-align:center;padding:24px;">
+        <div style="font-size:34px;margin-bottom:6px;">📷</div>
+        <div>DOCUMENT FRAME</div>
+        <div style="font-size:11.5px;margin-top:4px;">Tap OPEN CAMERA or UPLOAD FROM DEVICE</div>
+      </div>
+      <div class="doc-frame-guide" id="docFrameGuide" style="display:none;"></div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+      <button type="button" class="btn btn-primary" onclick="startScannerCamera()">OPEN CAMERA</button>
+      <button type="button" class="btn btn-success" id="btnCaptureFrame" style="display:none;" onclick="captureCameraFrame()">Capture</button>
+      <button type="button" class="btn btn-warning" id="btnRetakeFrame" style="display:none;" onclick="startScannerCamera()">Retake</button>
+      <label class="btn btn-outline" style="margin:0;">
+        UPLOAD FROM DEVICE
+        <input type="file" id="scanDeviceInput" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleScannerFileUpload(event)" />
+      </label>
+    </div>
+
+    <div id="multiPagePanel" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:12.5px;color:#0073C0;">Scanned Pages (<span id="scanPageCount">0</span>)</strong>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-dark btn-sm" onclick="rotateActivePage()">Rotate 90°</button>
+          <button type="button" class="btn btn-dark btn-sm" onclick="autoTrimActivePage()">Auto Crop</button>
+          <button type="button" class="btn btn-dark btn-sm" onclick="moveActivePage(-1)">← Reorder</button>
+          <button type="button" class="btn btn-dark btn-sm" onclick="moveActivePage(1)">Reorder →</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteActivePage()">Delete Page</button>
+        </div>
+      </div>
+
+      <div class="page-thumbs" id="pageThumbsList"></div>
+
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:10px 0;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Image Enhancement & Adjustments:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="setPageFilter('original')">Original Document</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="setPageFilter('bw')">Black & White</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="setPageFilter('grayscale')">Grayscale</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="setPageFilter('enhanced')">Enhanced</button>
+          <button type="button" class="btn btn-dark btn-sm" onmousedown="previewOriginalHold(true)" onmouseup="previewOriginalHold(false)" ontouchstart="previewOriginalHold(true)" ontouchend="previewOriginalHold(false)">Hold to Compare Original</button>
+        </div>
+        <div class="grid-form">
+          <div class="form-group" style="margin:0;">
+            <label>Brightness: <span id="lblBright">100</span>%</label>
+            <input type="range" id="rngBright" min="60" max="150" value="100" oninput="applyManualAdjustments()" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Contrast: <span id="lblContrast">110</span>%</label>
+            <input type="range" id="rngContrast" min="70" max="180" value="110" oninput="applyManualAdjustments()" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Sharpen Level: <span id="lblSharp">1</span></label>
+            <input type="range" id="rngSharp" min="0" max="3" value="1" oninput="applyManualAdjustments()" />
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+        <button type="button" class="btn btn-primary" onclick="runSanctionOCR()">EXTRACT DATA (OCR)</button>
+        <button type="button" class="btn btn-dark" onclick="previewGeneratedSanctionPDF()">Preview PDF</button>
+        <button type="button" class="btn btn-outline" onclick="downloadGeneratedSanctionPDF()">Download PDF</button>
+        <button type="button" class="btn btn-outline" onclick="printGeneratedSanctionPDF()">Print PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="ocrVerifyCard" style="display:none;">
+    <div class="card-head">
+      <h2>SANCTION LETTER VERIFICATION (OCR vs DO DATA)</h2>
+      <span class="badge b-pending">Unverified Until Confirmed</span>
+    </div>
+    <p style="font-size:12px;color:#64748b;margin-bottom:10px;">
+      Verify extracted OCR values against the selected DO record. OCR output never auto-approves or overwrites financial figures silently.
+    </p>
+
+    <div class="grid-form">
+      <div class="form-group"><label>Customer Name <span id="cmpCustName"></span></label><input type="text" id="ocrCustName" class="form-control" oninput="compareOcrWithDo()" /></div>
+      <div class="form-group"><label>Loan ID <span id="cmpLoanId"></span></label><input type="text" id="ocrLoanId" class="form-control" oninput="compareOcrWithDo()" /></div>
+      <div class="form-group"><label>Application ID</label><input type="text" id="ocrAppId" class="form-control" /></div>
+      <div class="form-group"><label>Sanction Amount (₹) <span id="cmpAmount"></span></label><input type="number" id="ocrAmount" class="form-control" oninput="compareOcrWithDo()" /></div>
+      <div class="form-group"><label>Model <span id="cmpModel"></span></label><input type="text" id="ocrModel" class="form-control" oninput="compareOcrWithDo()" /></div>
+      <div class="form-group"><label>Dealer <span id="cmpDealer"></span></label><input type="text" id="ocrDealer" class="form-control" oninput="compareOcrWithDo()" /></div>
+      <div class="form-group"><label>Tenure <span id="cmpTenure"></span></label><input type="text" id="ocrTenure" class="form-control" oninput="compareOcrWithDo()" /></div>
+      <div class="form-group"><label>EMI (₹)</label><input type="text" id="ocrEmi" class="form-control" /></div>
+      <div class="form-group"><label>Sanction Date</label><input type="text" id="ocrSanctionDate" class="form-control" /></div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+      <button type="button" class="btn btn-success" onclick="saveSanctionPackage(true)">CONFIRM & SAVE</button>
+      <button type="button" class="btn btn-primary" onclick="saveSanctionPackage(false)">SAVE AS UNVERIFIED</button>
+      <button type="button" class="btn btn-warning" onclick="startScannerCamera()">RESCAN</button>
+    </div>
+  </div>
+</div>
+
+      <section id="sec-documents" class="section">
+        <div class="card">
+          <div class="card-head">
+            <h2>SANCTION LETTER & DOCUMENT MANAGEMENT</h2>
+            <button class="btn btn-primary btn-sm" onclick="navigate('scanner')">+ Scan Sanction Letter</button>
+          </div>
+          <div class="kpi-grid" id="docDashboardKpis"></div>
+          <div class="filter-strip">
+            <select id="docTabFilter" class="form-control" onchange="renderDocumentsTable()">
+              <option value="ALL">All Sanction Letters</option><option value="Pending Verification">Pending Verification</option>
+              <option value="Verified">Verified</option><option value="Rejected">Rejected</option>
+            </select>
+            <input type="text" id="docSearchInput" class="form-control" placeholder="Search DO ID, Customer, Loan ID (e.g. 3209CD0585980), OCR Text..." oninput="renderDocumentsTable()" />
+          </div>
+          <div class="table-wrap"><table class="data-table" id="documentsTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-followups" class="section">
+        <div class="card" id="followupFormCard">
+          <div class="card-head"><h2>Add Follow-up</h2></div>
+          <div class="grid-form">
+            <div class="form-group"><label>Linked DO</label><select id="fuDoSelect" class="form-control" onchange="syncFollowupCustomer()"></select></div>
+            <div class="form-group"><label>Customer Name *</label><input type="text" id="fuCustName" class="form-control" /></div>
+            <div class="form-group"><label>Follow-up Date *</label><input type="date" id="fuDate" class="form-control" /></div>
+            <div class="form-group"><label>Next Follow-up Date</label><input type="date" id="fuNextDate" class="form-control" /></div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="fuStatus" class="form-control">
+                <option>Pending</option><option>Called</option><option>Interested</option>
+                <option>Not Interested</option><option>Approved</option><option>Rejected</option><option>Closed</option>
+              </select>
+            </div>
+            <div class="form-group full-col"><label>Remarks</label><input type="text" id="fuRemarks" class="form-control" /></div>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="submitFollowupForm()">Save Follow-up</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Follow-up Tracker</h2></div>
+          <div class="table-wrap"><table class="data-table" id="followupsTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-users" class="section">
+        <div class="card">
+          <div class="card-head"><h2>User & FO Registration / Edit</h2></div>
+          <div class="grid-form">
+            <input type="hidden" id="editUserId" />
+            <div class="form-group"><label>Employee ID *</label><input type="text" id="uEmpId" class="form-control" /></div>
+            <div class="form-group"><label>Full Name *</label><input type="text" id="uName" class="form-control" /></div>
+            <div class="form-group"><label>Mobile *</label><input type="tel" id="uMobile" maxlength="10" class="form-control" /></div>
+            <div class="form-group"><label>Email</label><input type="email" id="uEmail" class="form-control" /></div>
+            <div class="form-group">
+              <label>Role *</label>
+              <select id="uRole" class="form-control">
+                <option value="FO">FO</option><option value="ADMIN">ADMIN</option>
+                <option value="VIEWER">VIEWER</option><option value="SUPER ADMIN">SUPER ADMIN</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Branch *</label><select id="uBranch" class="form-control"></select></div>
+            <div class="form-group"><label>Joining Date</label><input type="date" id="uJoinDate" class="form-control" /></div>
+            <div class="form-group"><label>Emergency Contact</label><input type="tel" id="uEmergency" class="form-control" /></div>
+            <div class="form-group"><label>Status</label><select id="uStatus" class="form-control"><option>Active</option><option>Inactive</option><option>Suspended</option></select></div>
+            <div class="form-group"><label>Password (Required for new / reset)</label><input type="password" id="uPassword" class="form-control" /></div>
+            <div class="form-group full-col"><label>Address</label><input type="text" id="uAddress" class="form-control" /></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button type="button" class="btn btn-success" onclick="submitUserForm()">Save User</button>
+            <button type="button" class="btn btn-dark" onclick="clearUserForm()">Clear</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>All Users & FO Directory</h2></div>
+          <div class="table-wrap"><table class="data-table" id="usersTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-dealers" class="section">
+        <div class="card" id="dealerFormCard">
+          <div class="card-head"><h2>Add / Edit Dealer</h2></div>
+          <div class="grid-form">
+            <input type="hidden" id="editDealerId" />
+            <div class="form-group"><label>Dealer Code *</label><input type="text" id="dCode" class="form-control" /></div>
+            <div class="form-group"><label>Dealer Name *</label><input type="text" id="dName" class="form-control" /></div>
+            <div class="form-group"><label>Contact Person</label><input type="text" id="dContactPerson" class="form-control" /></div>
+            <div class="form-group"><label>Mobile *</label><input type="tel" id="dMobile" maxlength="10" class="form-control" /></div>
+            <div class="form-group"><label>GSTIN</label><input type="text" id="dGstin" class="form-control" /></div>
+            <div class="form-group"><label>Branch</label><select id="dBranch" class="form-control"></select></div>
+            <div class="form-group"><label>Status</label><select id="dStatus" class="form-control"><option>Active</option><option>Inactive</option></select></div>
+            <div class="form-group full-col"><label>Address</label><input type="text" id="dAddress" class="form-control" /></div>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="submitDealerForm()">Save Dealer</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Dealer Performance & Directory</h2></div>
+          <div class="table-wrap"><table class="data-table" id="dealersTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-models" class="section">
+        <div class="card" id="modelFormCard">
+          <div class="card-head"><h2>Add / Edit Model</h2></div>
+          <div class="grid-form">
+            <input type="hidden" id="editModelId" />
+            <div class="form-group"><label>Brand *</label><input type="text" id="mBrand" class="form-control" placeholder="e.g. VIVO, OPPO, SAMSUNG" /></div>
+            <div class="form-group"><label>Model Name *</label><input type="text" id="mName" class="form-control" placeholder="e.g. Y31T" /></div>
+            <div class="form-group"><label>Category</label><input type="text" id="mCategory" class="form-control" value="Smartphone" /></div>
+            <div class="form-group"><label>MRP (₹) *</label><input type="number" id="mMrp" class="form-control" /></div>
+            <div class="form-group"><label>Status</label><select id="mStatus" class="form-control"><option>Active</option><option>Inactive</option></select></div>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="submitModelForm()">Save Model</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Model Catalog & Performance</h2></div>
+          <div class="table-wrap"><table class="data-table" id="modelsTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-branches" class="section">
+        <div class="card" id="branchFormCard">
+          <div class="card-head"><h2>Add / Edit Branch</h2></div>
+          <div class="grid-form">
+            <input type="hidden" id="editBranchId" />
+            <div class="form-group"><label>Branch Code *</label><input type="text" id="bCode" class="form-control" /></div>
+            <div class="form-group"><label>Branch Name *</label><input type="text" id="bName" class="form-control" /></div>
+            <div class="form-group"><label>District</label><input type="text" id="bDistrict" class="form-control" /></div>
+            <div class="form-group"><label>State</label><input type="text" id="bState" class="form-control" value="West Bengal" /></div>
+            <div class="form-group"><label>Manager</label><input type="text" id="bManager" class="form-control" /></div>
+            <div class="form-group"><label>Mobile</label><input type="tel" id="bMobile" class="form-control" /></div>
+            <div class="form-group"><label>Status</label><select id="bStatus" class="form-control"><option>Active</option><option>Inactive</option></select></div>
+            <div class="form-group full-col"><label>Address</label><input type="text" id="bAddress" class="form-control" /></div>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="submitBranchForm()">Save Branch</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Branches Directory</h2></div>
+          <div class="table-wrap"><table class="data-table" id="branchesTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-reports" class="section">
+        <div class="card">
+          <div class="card-head">
+            <h2>ENTERPRISE REPORTS & FO-WISE PERFORMANCE</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-success btn-sm" onclick="exportActiveReportCSV()">Export CSV</button>
+              <button class="btn btn-dark btn-sm" onclick="window.print()">Print A4</button>
+            </div>
+          </div>
+          <div class="filter-strip">
+            <select id="reportTypeSelect" class="form-control" onchange="renderSelectedReport()">
+              <option value="FO_PERF">FO Performance Report</option><option value="DAILY_DO">Daily DO Report</option>
+              <option value="WEEKLY_DO">Weekly DO Report</option><option value="MONTHLY_DO">Monthly DO Report</option>
+              <option value="DEALER_PERF">Dealer Performance Report</option><option value="MODEL_PERF">Model Performance Report</option>
+              <option value="BRANCH_PERF">Branch Performance Report</option><option value="CUSTOMER_RPT">Customer Report</option>
+              <option value="FINANCE_RPT">Finance Amount Report</option><option value="DOC_RPT">Sanction Document Report</option>
+              <option value="OCR_RPT">OCR Report</option><option value="FOLLOWUP_RPT">Follow-up Report</option>
+              <option value="AUDIT_RPT">Audit Report</option><option value="LOGIN_RPT">Login Report</option>
+            </select>
+            <input type="text" id="reportSearchInput" class="form-control" placeholder="Filter report rows..." oninput="renderSelectedReport()" />
+          </div>
+          <div class="table-wrap"><table class="data-table" id="reportTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-logs" class="section">
+        <div class="card">
+          <div class="card-head"><h2>Activity / Audit Trail</h2></div>
+          <div class="table-wrap"><table class="data-table" id="auditTable"></table></div>
+        </div>
+        <div class="card" id="loginHistoryCard">
+          <div class="card-head"><h2>Login History</h2></div>
+          <div class="table-wrap"><table class="data-table" id="loginHistoryTable"></table></div>
+        </div>
+      </section>
+
+      <section id="sec-notifications" class="section">
+        <div class="card">
+          <div class="card-head"><h2>Notification Center</h2></div>
+          <div id="notificationsList"></div>
+        </div>
+      </section>
+
+      <section id="sec-profile" class="section">
+        <div class="card">
+          <div class="card-head">
+            <h2>My Profile & Performance Summary</h2>
+            <button class="btn btn-danger btn-sm" onclick="handleLogout()">Logout</button>
+          </div>
+          <div id="profileInfoBox" style="margin-bottom:14px;"></div>
+          <div class="kpi-grid" id="profileKpis"></div>
+          <h3 style="font-size:14px;color:#0073C0;margin:12px 0 8px;">Update Permitted Contact Details</h3>
+          <div class="grid-form">
+            <div class="form-group"><label>Email</label><input type="email" id="profEmail" class="form-control" /></div>
+            <div class="form-group"><label>Emergency Contact</label><input type="tel" id="profEmergency" class="form-control" /></div>
+            <div class="form-group full-col"><label>Address</label><input type="text" id="profAddress" class="form-control" /></div>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="saveOwnProfileChanges()">Update Profile</button>
+        </div>
+      </section>
+    </main>
+
+    <button type="button" class="fab no-print" id="fabNewDo" onclick="navigate('dos')" title="New DO">+</button>
+
+    <nav class="bottom-nav no-print">
+      <button class="bnav-item active" id="bn-dashboard" onclick="navigate('dashboard')"><span>🏠</span>Home</button>
+      <button class="bnav-item" id="bn-customers" onclick="navigate('customers')"><span>👥</span>Customers</button>
+      <button class="bnav-item" id="bn-dos" onclick="navigate('dos')"><span>📋</span>DO</button>
+      <button class="bnav-item" id="bn-documents" onclick="navigate('documents')"><span>📄</span>Documents</button>
+      <button class="bnav-item" id="bn-profile" onclick="navigate('profile')"><span>👤</span>Profile</button>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop" id="docViewerModal">
+    <div class="modal-card">
+      <div class="card-head">
+        <h2 id="docViewerTitle">Sanction Document Viewer</h2>
+        <button class="btn btn-danger btn-sm" onclick="closeDocViewer()">X</button>
+      </div>
+      <div id="docViewerMeta" style="font-size:12px;color:#475569;margin-bottom:10px;"></div>
+      <iframe id="docPdfFrame" style="width:100%;height:420px;border:1px solid #cbd5e1;border-radius:8px;"></iframe>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;" id="docViewerActions"></div>
+    </div>
+  </div>
+
+  <script>
+  // ==========================================================================
+  // UNIVERSAL BACKEND BRIDGE (Apps Script Native OR GitHub Pages -> Apps Script)
+  // ==========================================================================
+  const _0x9f2a = [104,116,116,112,115,58,47,47,115,99,114,105,112,116,46,103,111,111,103,108,101,46,99,111,109,47,109,97,99,114,111,115,47,115,47,65,75,102,121,99,98,121,112,70,49,54,107,112,111,119,89,49,48,77,87,113,55,107,118,67,48,114,111,110,110,70,108,112,85,102,57,98,98,89,67,55,108,81,111,99,81,113,84,101,51,78,118,73,113,48,87,120,98,102,115,95,90,75,104,52,111,69,104,83,87,78,122,47,101,120,101,99];
+  function _getEndpoint() {
+    return String.fromCharCode.apply(null, _0x9f2a);
+  }
+
+  function callBackend(action, args = []) {
+    return new Promise((resolve, reject) => {
+      if (window.google && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject)[action](...args);
+      } else {
+        fetch(_getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, args })
+        })
+          .then(r => r.json())
+          .then(resolve)
+          .catch(reject);
+      }
+    });
+  }
+
+  const STATE = {
+    token: null,
+    loginId: null,
+    actor: null,
+    myFoId: null,
+    permissions: {},
+    data: {
+      users: [], foProfiles: [], customers: [], dos: [], docs: [],
+      ocrs: [], followups: [], dealers: [], models: [], branches: [],
+      auditLogs: [], loginHistory: []
+    },
+    scanPages: [],
+    activePageIdx: 0,
+    cameraStream: null,
+    lastReportRows: []
+  };
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    window.addEventListener('online', () => {
+      const b = document.getElementById('netBanner');
+      b.className = ''; b.style.display = 'none';
+      showToast('Back online');
+    });
+    window.addEventListener('offline', () => {
+      const b = document.getElementById('netBanner');
+      b.className = 'offline';
+      b.innerText = 'Connection lost. Please retry.';
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+    ['doDate', 'fuDate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today; });
+
+
+
+    showLoader('Checking system configuration...');
+    try {
+      const res = await callBackend('checkSystemBootstrap');
+      hideLoader();
+      if (!res || !res.ok) return showToast('Unable to initialize system.');
+      if (res.needsSetup) {
+        document.getElementById('setupScreen').style.display = 'flex';
+        return;
+      }
+      const savedToken = sessionStorage.getItem('foms_token') || localStorage.getItem('foms_token');
+      const savedLoginId = sessionStorage.getItem('foms_loginId') || localStorage.getItem('foms_loginId');
+      if (savedToken) {
+        STATE.token = savedToken;
+        STATE.loginId = savedLoginId;
+        loadWorkspace();
+      } else {
+        document.getElementById('loginScreen').style.display = 'flex';
+      }
+    } catch (e) {
+      hideLoader();
+      document.getElementById('loginScreen').style.display = 'flex';
+      showToast('Connection failed. Check Apps Script URL or network.');
+    }
+  });
+
+  function showLoader(msg) {
+    document.getElementById('loaderText').innerText = msg || 'Please wait...';
+    document.getElementById('globalLoader').style.display = 'flex';
+  }
+  function hideLoader() { document.getElementById('globalLoader').style.display = 'none'; }
+  function showToast(msg) {
+    const t = document.getElementById('toastBox');
+    t.innerText = msg;
+    t.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3400);
+  }
+  function togglePass(id, btn) {
+    const inp = document.getElementById(id);
+    if (inp.type === 'password') { inp.type = 'text'; btn.innerText = 'HIDE'; }
+    else { inp.type = 'password'; btn.innerText = 'SHOW'; }
+  }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+
+  function openSelfRegisterScreen() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('registerScreen').style.display = 'flex';
+  }
+
+  function backToLoginScreen() {
+    document.getElementById('registerScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+
+  async function submitSelfRegistration() {
+    const name = document.getElementById('regName').value.trim();
+    const empId = document.getElementById('regEmpId').value.trim();
+    const mobile = document.getElementById('regMobile').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const branchId = document.getElementById('regBranch').value.trim() || 'BR-00001';
+    const password = document.getElementById('regPass').value;
+    const confirm = document.getElementById('regConfirmPass').value;
+
+    if (!name || !empId || mobile.length !== 10 || password.length < 6) {
+      return showToast('Fill Name, Employee ID, 10-digit Mobile & Password (min 6 chars).');
+    }
+    if (password !== confirm) {
+      return showToast('Passwords do not match.');
+    }
+
+    showLoader('Submitting registration...');
+    try {
+      const res = await callBackend('registerSelfUser', [{ name, empId, mobile, email, branchId, password }]);
+      hideLoader();
+      if (!res.ok) return showToast(res.error || 'Registration failed.');
+      showToast('Registered (' + res.userId + ')! Ask Admin to activate your account.');
+      ['regName', 'regEmpId', 'regMobile', 'regEmail', 'regPass', 'regConfirmPass'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      backToLoginScreen();
+    } catch (e) {
+      hideLoader();
+      showToast('Connection lost. Please retry.');
+    }
+  }
+
+  async function submitFirstSetup() {
+    const name = document.getElementById('setupName').value.trim();
+    const mobile = document.getElementById('setupMobile').value.trim();
+    const email = document.getElementById('setupEmail').value.trim();
+    const password = document.getElementById('setupPass').value;
+    const confirm = document.getElementById('setupConfirmPass').value;
+    if (password !== confirm) return showToast('Passwords do not match.');
+
+    showLoader('Creating Super Admin account...');
+    try {
+      const res = await callBackend('setupFirstSuperAdmin', [{ name, mobile, email, password }]);
+      hideLoader();
+      if (!res.ok) return showToast(res.error);
+      showToast('Super Admin created! Please login.');
+      document.getElementById('setupScreen').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    } catch (e) {
+      hideLoader(); showToast('Connection lost. Please retry.');
+    }
+  }
+
+  async function handleLogin() {
+    const id = document.getElementById('loginUser').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    if (!id || !pass) return showToast('Invalid login details.');
+
+    const meta = {
+      device: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop',
+      browser: navigator.userAgent.split(' ').pop()
+    };
+
+    showLoader('Authenticating...');
+    try {
+      const res = await callBackend('loginUser', [id, pass, meta]);
+      hideLoader();
+      if (!res.ok) return showToast(res.error || 'Invalid login details.');
+      STATE.token = res.token;
+      STATE.loginId = res.loginId;
+      if (document.getElementById('rememberSession').checked) {
+        localStorage.setItem('foms_token', res.token);
+        localStorage.setItem('foms_loginId', res.loginId);
+      } else {
+        sessionStorage.setItem('foms_token', res.token);
+        sessionStorage.setItem('foms_loginId', res.loginId);
+      }
+      document.getElementById('loginScreen').style.display = 'none';
+      loadWorkspace();
+    } catch (e) {
+      hideLoader(); showToast('Connection lost. Please retry.');
+    }
+  }
+
+  async function handleLogout() {
+    showLoader('Signing out...');
+    try { await callBackend('logoutUser', [STATE.token, STATE.loginId]); } catch (e) {}
+    hideLoader();
+    localStorage.removeItem('foms_token');
+    localStorage.removeItem('foms_loginId');
+    sessionStorage.removeItem('foms_token');
+    sessionStorage.removeItem('foms_loginId');
+    location.reload();
+  }
+
+  async function loadWorkspace() {
+    showLoader('Loading workspace...');
+    try {
+      const res = await callBackend('fetchAuthorizedWorkspace', [STATE.token]);
+      hideLoader();
+      if (!res.ok) {
+        localStorage.removeItem('foms_token');
+        sessionStorage.removeItem('foms_token');
+        document.getElementById('appShell').style.display = 'none';
+        document.getElementById('loginScreen').style.display = 'flex';
+        return showToast(res.error || 'Session expired. Please login again.');
+      }
+      STATE.actor = res.actor;
+      STATE.myFoId = res.myFoId;
+      STATE.permissions = res.permissions;
+      STATE.data = res.data;
+
+      document.getElementById('appShell').style.display = 'block';
+      setupRoleUI();
+      populateDropdowns();
+      renderAllViews();
+    } catch (e) {
+      hideLoader(); showToast('Connection lost. Please retry.');
+    }
+  }
+
+  function setupRoleUI() {
+    const a = STATE.actor;
+    const role = a.Role;
+    document.getElementById('headerGreeting').innerText = role === 'FO' ? ('Hello, ' + a.Name) : (role + ' DASHBOARD');
+    document.getElementById('headerSub').innerText = a.UserID + ' • Branch: ' + a.BranchID;
+    document.getElementById('headerRoleBadge').innerText = role;
+    document.getElementById('drawerUserName').innerText = a.Name;
+    document.getElementById('drawerUserMeta').innerText = a.UserID + ' (' + role + ')';
+
+    const isViewer = (role === 'VIEWER');
+    ['customerFormCard', 'doFormCard', 'followupFormCard', 'dealerFormCard', 'modelFormCard', 'branchFormCard'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = isViewer ? 'none' : 'block';
+    });
+    document.getElementById('fabNewDo').style.display = isViewer ? 'none' : 'block';
+    document.getElementById('doStatusGroup').style.display = (role === 'SUPER ADMIN' || role === 'ADMIN') ? 'block' : 'none';
+
+    const menuItems = [
+      { id: 'dashboard', label: '📊 Dashboard' },
+      { id: 'customers', label: '👥 Customers' },
+      { id: 'dos', label: '📋 DO Management' }
+    ];
+    if (!isViewer) menuItems.push({ id: 'scanner', label: '📷 Sanction Letter Scanner' });
+    menuItems.push({ id: 'documents', label: '📄 Sanction Documents' });
+    menuItems.push({ id: 'followups', label: '📞 Follow-ups' });
+    if (role === 'SUPER ADMIN' || role === 'ADMIN') {
+      menuItems.push({ id: 'users', label: '🛡️ User & FO Management' });
+      menuItems.push({ id: 'dealers', label: '🏪 Dealers' });
+      menuItems.push({ id: 'models', label: '📱 Models' });
+    }
+    if (role === 'SUPER ADMIN') {
+      menuItems.push({ id: 'branches', label: '🏢 Branches' });
+      menuItems.push({ id: 'logs', label: '📜 Audit & Login Logs' });
+    }
+    menuItems.push({ id: 'reports', label: '📈 Reports & Export' });
+    menuItems.push({ id: 'notifications', label: '🔔 Notifications' });
+    menuItems.push({ id: 'profile', label: '👤 My Profile' });
+
+    document.getElementById('drawerMenuList').innerHTML = menuItems
+      .map(m => `<li onclick="navigate('${m.id}');toggleDrawer();">${m.label}</li>`).join('') +
+      `<li style="color:#dc2626;font-weight:700;" onclick="handleLogout()">🚪 Logout</li>`;
+
+    const quicks = isViewer ? [
+      { ico: '📋', txt: 'View DO', sec: 'dos' },
+      { ico: '👥', txt: 'Customers', sec: 'customers' },
+      { ico: '📄', txt: 'Documents', sec: 'documents' },
+      { ico: '📈', txt: 'Reports', sec: 'reports' }
+    ] : [
+      { ico: '➕', txt: 'New Customer', sec: 'customers' },
+      { ico: '📋', txt: 'New DO', sec: 'dos' },
+      { ico: '📷', txt: 'Scan Sanction', sec: 'scanner' },
+      { ico: '👥', txt: 'Customers', sec: 'customers' },
+      { ico: '📅', txt: "Today's DO", sec: 'dos' },
+      { ico: '📞', txt: 'Follow-up', sec: 'followups' },
+      { ico: '📈', txt: 'Reports', sec: 'reports' },
+      { ico: '👤', txt: 'Profile', sec: 'profile' }
+    ];
+    document.getElementById('quickActionsGrid').innerHTML = quicks
+      .map(q => `<div class="quick-tile" onclick="navigate('${q.sec}')"><span class="ico">${q.ico}</span>${q.txt}</div>`).join('');
+  }
+
+  function toggleDrawer() {
+    const d = document.getElementById('appDrawer');
+    const b = document.getElementById('drawerBackdrop');
+    const open = !d.classList.contains('open');
+    d.classList.toggle('open', open);
+    b.style.display = open ? 'block' : 'none';
+  }
+
+  function navigate(secId) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById('sec-' + secId);
+    if (target) target.classList.add('active');
+    document.querySelectorAll('.bnav-item').forEach(b => b.classList.remove('active'));
+    const bn = document.getElementById('bn-' + secId);
+    if (bn) bn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function populateDropdowns() {
+    const { branches, foProfiles, dealers, models, customers, dos } = STATE.data;
+    fillSelect('dashBranchFilter', branches, 'Branch_ID', 'Branch_Name', 'ALL BRANCHES');
+    fillSelect('uBranch', branches, 'Branch_ID', 'Branch_Name');
+    fillSelect('dBranch', branches, 'Branch_ID', 'Branch_Name');
+    fillSelect('dashFoFilter', foProfiles, 'FO_ID', 'Name', 'ALL FO');
+    fillSelect('dashDealerFilter', dealers, 'Dealer_ID', 'Dealer_Name', 'ALL DEALERS');
+    fillSelect('cDealer', dealers, 'Dealer_ID', 'Dealer_Name', '-- Select Dealer --');
+    fillSelect('doDealerSelect', dealers, 'Dealer_ID', 'Dealer_Name', '-- Select Dealer --');
+    fillSelect('dashModelFilter', models, 'Model_ID', 'Model_Name', 'ALL MODELS');
+    fillSelect('doModelSelect', models, 'Model_ID', 'Model_Name', '-- Select Model --');
+    fillSelect('doCustomerSelect', customers, 'Customer_ID', 'Customer_Name', '-- Select Existing Customer --');
+    fillSelect('scanDoSelect', dos, 'DO_ID', 'Customer_Name', '-- Select DO Record --');
+    fillSelect('fuDoSelect', dos, 'DO_ID', 'Customer_Name', '-- Select DO (Optional) --');
+  }
+
+  function fillSelect(elId, list, valKey, labelKey, firstOption) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    let html = firstOption ? `<option value="${firstOption.startsWith('ALL') ? 'ALL' : ''}">${firstOption}</option>` : '';
+    (list || []).forEach(item => {
+      html += `<option value="${esc(item[valKey])}">${esc(item[valKey])} - ${esc(item[labelKey])}</option>`;
+    });
+    el.innerHTML = html;
+  }
+
+  function renderAllViews() {
+    renderDashboard();
+    renderCustomersTable();
+    renderDosTable();
+    renderDocumentsTable();
+    renderFollowupsTable();
+    renderUsersTable();
+    renderDealersTable();
+    renderModelsTable();
+    renderBranchesTable();
+    renderSelectedReport();
+    renderLogsAndNotifications();
+    renderProfileView();
+  }
+
+  function matchDatePreset(dateStr, preset, customFrom, customTo) {
+    if (!preset || preset === 'ALL') return true;
+    if (!dateStr) return false;
+    const d = new Date(dateStr + 'T00:00:00');
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.floor((today - d) / 86400000);
+
+    if (preset === 'TODAY') return diffDays === 0;
+    if (preset === 'YESTERDAY') return diffDays === 1;
+    if (preset === 'LAST7') return diffDays >= 0 && diffDays <= 7;
+    if (preset === 'WEEK') return diffDays >= 0 && diffDays <= today.getDay();
+    if (preset === 'MONTH') return d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
+    if (preset === 'LASTMONTH') {
+      const lm = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      return d.getMonth() === lm.getMonth() && d.getFullYear() === lm.getFullYear();
+    }
+    if (preset === 'CUSTOM') {
+      if (customFrom && dateStr < customFrom) return false;
+      if (customTo && dateStr > customTo) return false;
+      return true;
+    }
+    return true;
+  }
+
+  function onDashFilterChange() {
+    const preset = document.getElementById('dashDatePreset').value;
+    document.getElementById('dashFromDate').style.display = preset === 'CUSTOM' ? 'block' : 'none';
+    document.getElementById('dashToDate').style.display = preset === 'CUSTOM' ? 'block' : 'none';
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    const preset = document.getElementById('dashDatePreset').value;
+    const fromD = document.getElementById('dashFromDate').value;
+    const toD = document.getElementById('dashToDate').value;
+    const brF = document.getElementById('dashBranchFilter').value;
+    const foF = document.getElementById('dashFoFilter').value;
+    const dlF = document.getElementById('dashDealerFilter').value;
+    const mdF = document.getElementById('dashModelFilter').value;
+    const stF = document.getElementById('dashStatusFilter').value;
+
+    const foBranchMap = {};
+    STATE.data.foProfiles.forEach(f => { foBranchMap[f.FO_ID] = f.BranchID; });
+
+    const dos = STATE.data.dos.filter(d => {
+      if (!matchDatePreset(d.Date, preset, fromD, toD)) return false;
+      if (brF !== 'ALL' && foBranchMap[d.FO_ID] !== brF) return false;
+      if (foF !== 'ALL' && d.FO_ID !== foF) return false;
+      if (dlF !== 'ALL' && d.Dealer_ID !== dlF) return false;
+      if (mdF !== 'ALL' && d.Model_ID !== mdF) return false;
+      if (stF !== 'ALL' && d.Status !== stF) return false;
+      return true;
+    });
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todaysDos = dos.filter(d => d.Date === todayStr);
+    const sumAmt = list => list.reduce((s, x) => s + (Number(x.Finance_Amount) || 0), 0);
+
+    const kpis = STATE.actor.Role === 'FO' ? [
+      { label: "Today's DO", val: todaysDos.length, cls: '' },
+      { label: "Today's Amount", val: '₹' + sumAmt(todaysDos).toLocaleString('en-IN'), cls: 'green' },
+      { label: 'Approved', val: dos.filter(d => d.Status === 'Approved').length, cls: 'green' },
+      { label: 'Pending', val: dos.filter(d => d.Status === 'Pending' || d.Status === 'New').length, cls: 'amber' },
+      { label: 'Rejected', val: dos.filter(d => d.Status === 'Rejected').length, cls: 'red' }
+    ] : [
+      { label: 'Total Users', val: STATE.data.users.length, cls: '' },
+      { label: 'Active FO', val: STATE.data.foProfiles.filter(f => f.Status === 'Active').length, cls: 'green' },
+      { label: 'Total Customers', val: STATE.data.customers.length, cls: '' },
+      { label: "Today's DO", val: todaysDos.length, cls: '' },
+      { label: "Today's Finance", val: '₹' + sumAmt(todaysDos).toLocaleString('en-IN'), cls: 'green' },
+      { label: 'Pending DO', val: dos.filter(d => d.Status === 'Pending' || d.Status === 'New').length, cls: 'amber' },
+      { label: 'Approved DO', val: dos.filter(d => d.Status === 'Approved').length, cls: 'green' },
+      { label: 'Rejected DO', val: dos.filter(d => d.Status === 'Rejected').length, cls: 'red' },
+      { label: 'Disbursed DO', val: dos.filter(d => d.Status === 'Disbursed').length, cls: 'green' },
+      { label: 'Total Documents', val: STATE.data.docs.length, cls: '' },
+      { label: 'Pending Docs', val: STATE.data.docs.filter(d => d.Verification_Status === 'Pending Verification').length, cls: 'amber' }
+    ];
+
+    document.getElementById('dashboardKpis').innerHTML = kpis
+      .map(k => `<div class="kpi-card ${k.cls}"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div></div>`).join('');
+
+    const statuses = ['New', 'Pending', 'Approved', 'Disbursed', 'Rejected', 'Cancelled'];
+    const maxS = Math.max(1, ...statuses.map(s => dos.filter(d => d.Status === s).length));
+    document.getElementById('statusChartBox').innerHTML = statuses.map(s => {
+      const cnt = dos.filter(d => d.Status === s).length;
+      const pct = Math.round((cnt / maxS) * 100);
+      return `<div class="chart-bar-row"><div class="chart-bar-meta"><span>${s}</span><span>${cnt}</span></div><div class="chart-track"><div class="chart-fill" style="width:${pct}%"></div></div></div>`;
+    }).join('');
+
+    const todayFu = STATE.data.followups.filter(f => f.Next_Followup_Date === todayStr || f.Followup_Date === todayStr);
+    document.getElementById('todayFollowupsBox').innerHTML = todayFu.length
+      ? todayFu.slice(0, 6).map(f => `<div style="padding:8px 0;border-bottom:1px solid #e2e8f0;font-size:12.5px;"><b>${esc(f.Customer_Name)}</b> (${esc(f.DO_ID)}) • <span class="badge b-pending">${esc(f.Status)}</span><div style="color:#64748b;font-size:11.5px;">${esc(f.Remarks)}</div></div>`).join('')
+      : '<div style="color:#64748b;font-size:12.5px;">No follow-ups scheduled for today.</div>';
+
+    const groupCount = (arr, key) => {
+      const map = {};
+      arr.forEach(x => { const k = x[key] || 'Unknown'; map[k] = (map[k] || 0) + 1; });
+      return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    };
+    const renderMiniBars = entries => {
+      const mx = Math.max(1, ...entries.map(e => e[1]));
+      return entries.length ? entries.map(([k, v]) => `<div class="chart-bar-row"><div class="chart-bar-meta"><span>${esc(k)}</span><span>${v}</span></div><div class="chart-track"><div class="chart-fill" style="width:${Math.round((v / mx) * 100)}%"></div></div></div>`).join('') : '<div style="color:#64748b;font-size:12px;">No data</div>';
+    };
+    document.getElementById('foDealerChartBox').innerHTML = renderMiniBars(groupCount(dos, 'Dealer_Name'));
+    document.getElementById('modelDocChartBox').innerHTML = renderMiniBars(groupCount(dos, 'Model_Name'));
+  }
+
+  function runGlobalSearch() {
+    const q = document.getElementById('globalSearchInput').value.trim().toLowerCase();
+    const box = document.getElementById('globalSearchResults');
+    if (!q) { box.style.display = 'none'; return; }
+
+    const hits = [];
+    STATE.data.customers.filter(c => `${c.Customer_ID} ${c.Customer_Name} ${c.Mobile}`.toLowerCase().includes(q))
+      .slice(0, 4).forEach(c => hits.push(`👤 Customer: <b>${esc(c.Customer_Name)}</b> (${esc(c.Customer_ID)} • ${esc(c.Mobile)})`));
+    STATE.data.dos.filter(d => `${d.DO_ID} ${d.Customer_Name} ${d.Dealer_Name} ${d.Model_Name} ${d.FO_Name}`.toLowerCase().includes(q))
+      .slice(0, 4).forEach(d => hits.push(`📋 DO: <b>${esc(d.DO_ID)}</b> • ${esc(d.Customer_Name)} • ₹${d.Finance_Amount} (${esc(d.Status)})`));
+    STATE.data.ocrs.filter(o => `${o.Loan_ID} ${o.Customer_Name} ${o.OCR_Text}`.toLowerCase().includes(q))
+      .slice(0, 4).forEach(o => hits.push(`📄 Sanction OCR: <b>${esc(o.Document_ID)}</b> • Loan ID: ${esc(o.Loan_ID)} (${esc(o.Customer_Name)})`));
+
+    box.style.display = 'block';
+    box.innerHTML = hits.length
+      ? hits.map(h => `<div style="padding:6px 8px;background:#f8fafc;border-radius:6px;margin-bottom:4px;font-size:12.5px;">${h}</div>`).join('')
+      : '<div style="font-size:12px;color:#64748b;">No matching records found.</div>';
+  }
+
+  async function submitCustomerForm() {
+    const payload = {
+      Customer_ID: document.getElementById('editCustomerId').value,
+      Customer_Name: document.getElementById('cName').value,
+      Mobile: document.getElementById('cMobile').value,
+      Alt_Mobile: document.getElementById('cAltMobile').value,
+      DOB: document.getElementById('cDob').value,
+      Gender: document.getElementById('cGender').value,
+      Address: document.getElementById('cAddress').value,
+      City: document.getElementById('cCity').value,
+      District: document.getElementById('cDistrict').value,
+      PIN: document.getElementById('cPin').value,
+      PAN: document.getElementById('cPan').value,
+      Aadhaar: document.getElementById('cAadhaar').value,
+      Occupation: document.getElementById('cOccupation').value,
+      Monthly_Income: document.getElementById('cIncome').value,
+      Dealer_ID: document.getElementById('cDealer').value,
+      Remarks: document.getElementById('cRemarks').value
+    };
+    if (!payload.Customer_Name || payload.Mobile.length !== 10) return showToast('Enter Customer Name & 10-digit Mobile.');
+    showLoader('Saving customer...');
+    const res = await callBackend('saveCustomer', [STATE.token, payload]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('Customer saved successfully');
+    clearCustomerForm();
+    loadWorkspace();
+  }
+
+  function clearCustomerForm() {
+    ['editCustomerId','cName','cMobile','cAltMobile','cDob','cAddress','cCity','cDistrict','cPin','cPan','cAadhaar','cOccupation','cIncome','cRemarks']
+      .forEach(id => { document.getElementById(id).value = ''; });
+  }
+
+  function editCustomerRow(custId) {
+    const c = STATE.data.customers.find(x => x.Customer_ID === custId);
+    if (!c) return;
+    document.getElementById('editCustomerId').value = c.Customer_ID;
+    document.getElementById('cName').value = c.Customer_Name;
+    document.getElementById('cMobile').value = c.Mobile;
+    document.getElementById('cAltMobile').value = c.Alt_Mobile;
+    document.getElementById('cDob').value = c.DOB;
+    document.getElementById('cGender').value = c.Gender || 'Male';
+    document.getElementById('cAddress').value = c.Address;
+    document.getElementById('cCity').value = c.City;
+    document.getElementById('cDistrict').value = c.District;
+    document.getElementById('cPin').value = c.PIN;
+    document.getElementById('cPan').value = c.PAN;
+    document.getElementById('cAadhaar').value = c.Aadhaar;
+    document.getElementById('cOccupation').value = c.Occupation;
+    document.getElementById('cIncome').value = c.Monthly_Income;
+    document.getElementById('cDealer').value = c.Dealer_ID;
+    document.getElementById('cRemarks').value = c.Remarks;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderCustomersTable() {
+    const q = (document.getElementById('custSearch').value || '').toLowerCase();
+    const rows = STATE.data.customers.filter(c => `${c.Customer_ID} ${c.Customer_Name} ${c.Mobile} ${c.PIN}`.toLowerCase().includes(q));
+    const canEdit = STATE.actor.Role !== 'VIEWER';
+    document.getElementById('customersTable').innerHTML = `
+      <thead><tr><th>ID</th><th>Name</th><th>Mobile</th><th>City / PIN</th><th>PAN</th><th>Aadhaar</th><th>FO</th><th>Action</th></tr></thead>
+      <tbody>${rows.map(c => `<tr>
+        <td><b>${esc(c.Customer_ID)}</b></td><td>${esc(c.Customer_Name)}</td><td>${esc(c.Mobile)}</td>
+        <td>${esc(c.City)} ${esc(c.PIN)}</td><td>${esc(c.PAN)}</td><td>${esc(c.Aadhaar)}</td><td>${esc(c.FO_ID)}</td>
+        <td>${canEdit ? `<button class="btn btn-outline btn-sm" onclick="editCustomerRow('${c.Customer_ID}')">Edit</button>` : '-'}</td>
+      </tr>`).join('')}</tbody>`;
+  }
+
+  function fillCustomerIntoDo() {
+    const c = STATE.data.customers.find(x => x.Customer_ID === document.getElementById('doCustomerSelect').value);
+    if (!c) return;
+    document.getElementById('doCustName').value = c.Customer_Name;
+    document.getElementById('doMobile').value = c.Mobile;
+    if (c.Dealer_ID) document.getElementById('doDealerSelect').value = c.Dealer_ID;
+  }
+
+  function fillModelPrice() {
+    const m = STATE.data.models.find(x => x.Model_ID === document.getElementById('doModelSelect').value);
+    if (m) document.getElementById('doModelPrice').value = m.MRP;
+  }
+
+  async function submitDoForm() {
+    const dealer = STATE.data.dealers.find(d => d.Dealer_ID === document.getElementById('doDealerSelect').value);
+    const model = STATE.data.models.find(m => m.Model_ID === document.getElementById('doModelSelect').value);
+    const payload = {
+      DO_ID: document.getElementById('editDoId').value,
+      Date: document.getElementById('doDate').value,
+      Customer_ID: document.getElementById('doCustomerSelect').value,
+      Customer_Name: document.getElementById('doCustName').value,
+      Mobile: document.getElementById('doMobile').value,
+      Dealer_ID: dealer ? dealer.Dealer_ID : '',
+      Dealer_Name: dealer ? dealer.Dealer_Name : '',
+      Dealer_Code: dealer ? dealer.Dealer_Code : '',
+      Model_ID: model ? model.Model_ID : '',
+      Model_Name: model ? model.Model_Name : '',
+      Brand: model ? model.Brand : '',
+      Model_Price: document.getElementById('doModelPrice').value,
+      Finance_Amount: document.getElementById('doFinanceAmt').value,
+      DP_Amount: document.getElementById('doDpAmt').value,
+      Tenure: document.getElementById('doTenure').value,
+      Status: document.getElementById('doStatus').value || 'New',
+      Remarks: document.getElementById('doRemarks').value
+    };
+    if (!payload.Customer_Name || !payload.Finance_Amount) return showToast('Customer Name and Finance Amount are required.');
+    showLoader('Saving DO...');
+    const res = await callBackend('saveDO', [STATE.token, payload]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('DO Saved: ' + (res.doId || payload.DO_ID));
+    clearDoForm();
+    loadWorkspace();
+  }
+
+  function clearDoForm() {
+    ['editDoId','doCustName','doMobile','doModelPrice','doFinanceAmt','doDpAmt','doRemarks'].forEach(id => document.getElementById(id).value = '');
+  }
+
+  function editDoRow(doId) {
+    const d = STATE.data.dos.find(x => x.DO_ID === doId);
+    if (!d) return;
+    document.getElementById('editDoId').value = d.DO_ID;
+    document.getElementById('doDate').value = d.Date;
+    document.getElementById('doCustomerSelect').value = d.Customer_ID;
+    document.getElementById('doCustName').value = d.Customer_Name;
+    document.getElementById('doMobile').value = d.Mobile;
+    document.getElementById('doDealerSelect').value = d.Dealer_ID;
+    document.getElementById('doModelSelect').value = d.Model_ID;
+    document.getElementById('doModelPrice').value = d.Model_Price;
+    document.getElementById('doFinanceAmt').value = d.Finance_Amount;
+    document.getElementById('doDpAmt').value = d.DP_Amount;
+    document.getElementById('doTenure').value = d.Tenure;
+    document.getElementById('doStatus').value = d.Status;
+    document.getElementById('doRemarks').value = d.Remarks;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openScannerForDo(doId) {
+    navigate('scanner');
+    document.getElementById('scanDoSelect').value = doId;
+    onScanDoChange();
+  }
+
+  function filterDosQuick(preset) {
+    document.getElementById('doListPreset').value = preset;
+    renderDosTable();
+  }
+
+  function renderDosTable() {
+    const preset = document.getElementById('doListPreset').value;
+    const st = document.getElementById('doListStatus').value;
+    const q = (document.getElementById('doSearch').value || '').toLowerCase();
+    const rows = STATE.data.dos.filter(d => {
+      if (!matchDatePreset(d.Date, preset)) return false;
+      if (st !== 'ALL' && d.Status !== st) return false;
+      return `${d.DO_ID} ${d.Customer_Name} ${d.Dealer_Name} ${d.Model_Name} ${d.FO_Name}`.toLowerCase().includes(q);
+    });
+    const canEdit = STATE.actor.Role !== 'VIEWER';
+    document.getElementById('dosTable').innerHTML = `
+      <thead><tr><th>DO ID</th><th>Date</th><th>FO</th><th>Customer</th><th>Dealer</th><th>Model</th><th>Amount</th><th>Status</th><th>Sanction Doc</th><th>Action</th></tr></thead>
+      <tbody>${rows.map(d => {
+        const doc = STATE.data.docs.find(x => x.DO_ID === d.DO_ID);
+        return `<tr>
+          <td><b>${esc(d.DO_ID)}</b></td><td>${esc(d.Date)}</td><td>${esc(d.FO_Name)}</td>
+          <td>${esc(d.Customer_Name)}</td><td>${esc(d.Dealer_Name)}</td><td>${esc(d.Model_Name)}</td>
+          <td>₹${Number(d.Finance_Amount || 0).toLocaleString('en-IN')}</td>
+          <td><span class="badge b-${String(d.Status).toLowerCase()}">${esc(d.Status)}</span></td>
+          <td>${doc ? `<button class="btn btn-outline btn-sm" onclick="openDocViewer('${doc.Document_ID}')">View (${esc(doc.Verification_Status)})</button>` : (canEdit ? `<button class="btn btn-primary btn-sm" onclick="openScannerForDo('${d.DO_ID}')">Scan</button>` : 'None')}</td>
+          <td>${canEdit ? `<button class="btn btn-dark btn-sm" onclick="editDoRow('${d.DO_ID}')">Edit</button>` : '-'}</td>
+        </tr>`;
+      }).join('')}</tbody>`;
+  }
+
+  function onScanDoChange() {
+    const d = STATE.data.dos.find(x => x.DO_ID === document.getElementById('scanDoSelect').value);
+    document.getElementById('scanDoMeta').value = d ? `${d.Customer_Name} • ${d.Dealer_Name} • ₹${d.Finance_Amount}` : '';
+  }
+
+  async function startScannerCamera() {
+    try {
+      stopScannerCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      STATE.cameraStream = stream;
+      const vid = document.getElementById('scannerVideo');
+      vid.srcObject = stream;
+      vid.style.display = 'block';
+      document.getElementById('cropCanvas').style.display = 'none';
+      document.getElementById('scannerPlaceholder').style.display = 'none';
+      document.getElementById('docFrameGuide').style.display = 'block';
+      document.getElementById('btnCaptureFrame').style.display = 'inline-flex';
+      document.getElementById('btnRetakeFrame').style.display = 'none';
+    } catch (e) {
+      showToast('Camera unavailable or permission denied. Use UPLOAD FROM DEVICE.');
+    }
+  }
+
+  function stopScannerCamera() {
+    if (STATE.cameraStream) {
+      STATE.cameraStream.getTracks().forEach(t => t.stop());
+      STATE.cameraStream = null;
+    }
+  }
+
+  function captureCameraFrame() {
+    const vid = document.getElementById('scannerVideo');
+    if (!vid.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = vid.videoWidth;
+    c.height = vid.videoHeight;
+    c.getContext('2d').drawImage(vid, 0, 0);
+    const dataUrl = c.toDataURL('image/jpeg', 0.92);
+    stopScannerCamera();
+    vid.style.display = 'none';
+    document.getElementById('docFrameGuide').style.display = 'none';
+    document.getElementById('btnCaptureFrame').style.display = 'none';
+    document.getElementById('btnRetakeFrame').style.display = 'inline-flex';
+    addScanPage(dataUrl);
+  }
+
+  function handleScannerFileUpload(e) {
+    const files = Array.from(e.target.files || []);
+    files.forEach(file => {
+      if (!file.type.startsWith('image/')) {
+        showToast('Please upload JPG/PNG page images for enhancement & OCR.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => addScanPage(ev.target.result);
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  }
+
+  function addScanPage(dataUrl) {
+    STATE.scanPages.push({
+      originalUrl: dataUrl, dataUrl: dataUrl, rotation: 0,
+      filter: 'enhanced', brightness: 105, contrast: 115, sharpen: 1
+    });
+    STATE.activePageIdx = STATE.scanPages.length - 1;
+    document.getElementById('multiPagePanel').style.display = 'block';
+    document.getElementById('scannerPlaceholder').style.display = 'none';
+    renderActiveScanPage();
+  }
+
+  function renderActiveScanPage(forceOriginal) {
+    const p = STATE.scanPages[STATE.activePageIdx];
+    if (!p) {
+      document.getElementById('multiPagePanel').style.display = 'none';
+      document.getElementById('cropCanvas').style.display = 'none';
+      document.getElementById('scannerPlaceholder').style.display = 'flex';
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.getElementById('cropCanvas');
+      canvas.style.display = 'block';
+      const rot = (p.rotation % 360 + 360) % 360;
+      const swap = (rot === 90 || rot === 270);
+      canvas.width = swap ? img.height : img.width;
+      canvas.height = swap ? img.width : img.height;
+      const ctx = canvas.getContext('2d');
+
+      if (forceOriginal) {
+        ctx.filter = 'none';
+      } else {
+        let f = `brightness(${p.brightness}%) contrast(${p.contrast}%)`;
+        if (p.filter === 'grayscale') f += ' grayscale(100%)';
+        if (p.filter === 'bw') f += ' grayscale(100%) contrast(175%)';
+        if (p.filter === 'enhanced') f += ' contrast(120%) saturate(110%)';
+        ctx.filter = f;
+      }
+
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      ctx.restore();
+
+      p.dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      renderPageThumbnails();
+    };
+    img.src = p.originalUrl;
+  }
+
+  function renderPageThumbnails() {
+    document.getElementById('scanPageCount').innerText = STATE.scanPages.length;
+    document.getElementById('pageThumbsList').innerHTML = STATE.scanPages.map((pg, idx) => `
+      <div class="thumb-item ${idx === STATE.activePageIdx ? 'active' : ''}" onclick="STATE.activePageIdx=${idx};renderActiveScanPage();">
+        <img src="${pg.dataUrl}" />
+        <div style="font-size:11px;font-weight:700;">Page ${idx + 1}</div>
+      </div>`).join('');
+  }
+
+  function rotateActivePage() {
+    const p = STATE.scanPages[STATE.activePageIdx];
+    if (!p) return;
+    p.rotation = (p.rotation + 90) % 360;
+    renderActiveScanPage();
+  }
+
+  function autoTrimActivePage() {
+    const p = STATE.scanPages[STATE.activePageIdx];
+    if (!p) return;
+    const img = new Image();
+    img.onload = () => {
+      const mx = Math.round(img.width * 0.04);
+      const my = Math.round(img.height * 0.04);
+      const c = document.createElement('canvas');
+      c.width = img.width - mx * 2;
+      c.height = img.height - my * 2;
+      c.getContext('2d').drawImage(img, mx, my, c.width, c.height, 0, 0, c.width, c.height);
+      p.originalUrl = c.toDataURL('image/jpeg', 0.92);
+      renderActiveScanPage();
+      showToast('Document edges trimmed.');
+    };
+    img.src = p.originalUrl;
+  }
+
+  function moveActivePage(dir) {
+    const i = STATE.activePageIdx;
+    const j = i + dir;
+    if (j < 0 || j >= STATE.scanPages.length) return;
+    const tmp = STATE.scanPages[i];
+    STATE.scanPages[i] = STATE.scanPages[j];
+    STATE.scanPages[j] = tmp;
+    STATE.activePageIdx = j;
+    renderActiveScanPage();
+  }
+
+  function deleteActivePage() {
+    if (!STATE.scanPages.length) return;
+    STATE.scanPages.splice(STATE.activePageIdx, 1);
+    STATE.activePageIdx = Math.max(0, STATE.activePageIdx - 1);
+    renderActiveScanPage();
+  }
+
+  function setPageFilter(mode) {
+    const p = STATE.scanPages[STATE.activePageIdx];
+    if (!p) return;
+    p.filter = mode;
+    renderActiveScanPage();
+  }
+
+  function applyManualAdjustments() {
+    const p = STATE.scanPages[STATE.activePageIdx];
+    if (!p) return;
+    p.brightness = document.getElementById('rngBright').value;
+    p.contrast = document.getElementById('rngContrast').value;
+    p.sharpen = document.getElementById('rngSharp').value;
+    document.getElementById('lblBright').innerText = p.brightness;
+    document.getElementById('lblContrast').innerText = p.contrast;
+    document.getElementById('lblSharp').innerText = p.sharpen;
+    renderActiveScanPage();
+  }
+
+  function previewOriginalHold(showOrig) { renderActiveScanPage(showOrig); }
+
+  async function runSanctionOCR() {
+    if (!STATE.scanPages.length) return showToast('Scan or upload at least one page first.');
+    showLoader('Running OCR across scanned page(s)...');
+    try {
+      const worker = await Tesseract.createWorker('eng');
+      let fullText = '';
+      for (let i = 0; i < STATE.scanPages.length; i++) {
+        const res = await worker.recognize(STATE.scanPages[i].dataUrl);
+        fullText += '\n' + res.data.text;
+      }
+      await worker.terminate();
+
+      window._lastRawOcrText = fullText;
+      const nameM = fullText.match(/Customer\s*Name\s*[:\-]\s*([^\r\n]+)/i);
+      const loanM = fullText.match(/(?:Loan\s*ID|Prospect\s*No|Agreement\s*No)\s*[:\-]?\s*([A-Z0-9\/\-]+)/i) || fullText.match(/(3209CD[0-9]+)/i);
+      const appM = fullText.match(/(?:Application\s*ID|App\s*No)\s*[:\-]?\s*([A-Z0-9\-]+)/i);
+      const amtM = fullText.match(/(?:Sanction\s*Amount|Finance\s*Amount|Loan\s*Amount)\s*[:\-]?\s*(?:Rs\.?|₹)?\s*([0-9,]+)/i);
+      const modM = fullText.match(/(?:Product\s*Model|Model)\s*[:\-]\s*([^\r\n]+)/i);
+      const dlrM = fullText.match(/(?:Dealer\s*Name|Dealer)\s*[:\-]\s*([^\r\n]+)/i);
+      const tenM = fullText.match(/(?:Tenure)\s*[:\-]\s*([0-9]+\s*(?:Months?|M)?)/i);
+      const emiM = fullText.match(/(?:EMI)\s*[:\-]?\s*(?:Rs\.?|₹)?\s*([0-9,]+)/i);
+      const dtM = fullText.match(/(?:Sanction\s*Date|Date)\s*[:\-]\s*([0-9]{2}[\/\-][0-9]{2}[\/\-][0-9]{4})/i);
+
+      document.getElementById('ocrCustName').value = nameM ? nameM[1].trim() : '';
+      document.getElementById('ocrLoanId').value = loanM ? loanM[1].trim() : '';
+      document.getElementById('ocrAppId').value = appM ? appM[1].trim() : '';
+      document.getElementById('ocrAmount').value = amtM ? amtM[1].replace(/,/g, '') : '';
+      document.getElementById('ocrModel').value = modM ? modM[1].trim() : '';
+      document.getElementById('ocrDealer').value = dlrM ? dlrM[1].trim() : '';
+      document.getElementById('ocrTenure').value = tenM ? tenM[1].trim() : '';
+      document.getElementById('ocrEmi').value = emiM ? emiM[1].replace(/,/g, '') : '';
+      document.getElementById('ocrSanctionDate').value = dtM ? dtM[1].trim() : '';
+
+      document.getElementById('ocrVerifyCard').style.display = 'block';
+      compareOcrWithDo();
+      hideLoader();
+      showToast('OCR complete. Please verify fields before saving.');
+    } catch (e) {
+      hideLoader();
+      showToast('OCR could not read this document. Please try again.');
+    }
+  }
+
+  function compareOcrWithDo() {
+    const doRec = STATE.data.dos.find(d => d.DO_ID === document.getElementById('scanDoSelect').value);
+    const setCmp = (elId, isMatch) => {
+      const el = document.getElementById(elId);
+      if (!doRec) { el.innerHTML = ''; return; }
+      el.innerHTML = isMatch ? '<span class="diff-ok">✓ Match</span>' : '<span class="diff-warn">⚠ Difference</span>';
+    };
+    if (!doRec) return;
+    setCmp('cmpCustName', document.getElementById('ocrCustName').value.trim().toUpperCase() === String(doRec.Customer_Name).toUpperCase());
+    setCmp('cmpAmount', Number(document.getElementById('ocrAmount').value) === Number(doRec.Finance_Amount));
+    setCmp('cmpModel', String(doRec.Model_Name).toLowerCase().includes(document.getElementById('ocrModel').value.trim().toLowerCase()) && document.getElementById('ocrModel').value.trim() !== '');
+    setCmp('cmpDealer', String(doRec.Dealer_Name).toLowerCase().includes(document.getElementById('ocrDealer').value.trim().toLowerCase()) && document.getElementById('ocrDealer').value.trim() !== '');
+    setCmp('cmpTenure', document.getElementById('ocrTenure').value.trim().toLowerCase() === String(doRec.Tenure).toLowerCase());
+  }
+
+  async function buildSanctionPdfBytes() {
+    const pdfDoc = await PDFLib.PDFDocument.create();
+    for (const pg of STATE.scanPages) {
+      const imgBytes = await fetch(pg.dataUrl).then(r => r.arrayBuffer());
+      const jpg = await pdfDoc.embedJpg(imgBytes);
+      const page = pdfDoc.addPage([jpg.width, jpg.height]);
+      page.drawImage(jpg, { x: 0, y: 0, width: jpg.width, height: jpg.height });
+    }
+    return await pdfDoc.save();
+  }
+
+  async function previewGeneratedSanctionPDF() {
+    if (!STATE.scanPages.length) return showToast('No scanned pages.');
+    const bytes = await buildSanctionPdfBytes();
+    window.open(URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), '_blank');
+  }
+
+  async function downloadGeneratedSanctionPDF() {
+    if (!STATE.scanPages.length) return showToast('No scanned pages.');
+    const bytes = await buildSanctionPdfBytes();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    a.download = (document.getElementById('scanDoSelect').value || 'Sanction_Letter') + '.pdf';
+    a.click();
+  }
+
+  async function printGeneratedSanctionPDF() { await previewGeneratedSanctionPDF(); }
+
+  async function saveSanctionPackage(ocrConfirmed) {
+    const doId = document.getElementById('scanDoSelect').value;
+    if (!doId) return showToast('Please select a DO record first.');
+    if (!STATE.scanPages.length) return showToast('Scan at least one page.');
+
+    showLoader('Generating PDF & uploading to secure Drive folder...');
+    try {
+      const pdfBytes = await buildSanctionPdfBytes();
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const pdfBase64 = await new Promise(resolve => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(blob);
+      });
+      const doRec = STATE.data.dos.find(d => d.DO_ID === doId) || {};
+
+      const payload = {
+        doId: doId, customerId: doRec.Customer_ID || '', foId: doRec.FO_ID || STATE.myFoId,
+        branchId: STATE.actor.BranchID, pdfBase64: pdfBase64, ocrConfirmedByUser: ocrConfirmed,
+        pages: STATE.scanPages.map(p => ({ dataUrl: p.dataUrl, enhancement: p.filter })),
+        ocrData: {
+          customerName: document.getElementById('ocrCustName').value,
+          loanId: document.getElementById('ocrLoanId').value,
+          applicationId: document.getElementById('ocrAppId').value,
+          sanctionAmount: document.getElementById('ocrAmount').value,
+          model: document.getElementById('ocrModel').value,
+          dealer: document.getElementById('ocrDealer').value,
+          tenure: document.getElementById('ocrTenure').value,
+          emi: document.getElementById('ocrEmi').value,
+          sanctionDate: document.getElementById('ocrSanctionDate').value,
+          rawText: window._lastRawOcrText || ''
+        }
+      };
+
+      const res = await callBackend('saveSanctionDocument', [STATE.token, payload]);
+      hideLoader();
+      if (!res.ok) return showToast(res.error || 'Document upload failed.');
+      showToast('Sanction Letter saved: ' + res.documentId);
+      STATE.scanPages = [];
+      document.getElementById('ocrVerifyCard').style.display = 'none';
+      loadWorkspace();
+      navigate('documents');
+    } catch (e) {
+      hideLoader();
+      showToast('Document upload failed.');
+    }
+  }
+
+  function renderDocumentsTable() {
+    const docs = STATE.data.docs || [];
+    const todayStr = new Date().toISOString().slice(0, 10);
+    document.getElementById('docDashboardKpis').innerHTML = [
+      { label: 'Total Documents', val: docs.length, cls: '' },
+      { label: "Today's Uploads", val: docs.filter(d => String(d.Uploaded_At).startsWith(todayStr)).length, cls: '' },
+      { label: 'Pending Verification', val: docs.filter(d => d.Verification_Status === 'Pending Verification').length, cls: 'amber' },
+      { label: 'Verified', val: docs.filter(d => d.Verification_Status === 'Verified').length, cls: 'green' },
+      { label: 'Rejected', val: docs.filter(d => d.Verification_Status === 'Rejected').length, cls: 'red' }
+    ].map(k => `<div class="kpi-card ${k.cls}"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div></div>`).join('');
+
+    const tab = document.getElementById('docTabFilter').value;
+    const q = (document.getElementById('docSearchInput').value || '').toLowerCase();
+
+    const filtered = docs.filter(d => {
+      if (tab !== 'ALL' && d.Verification_Status !== tab) return false;
+      const ocr = STATE.data.ocrs.find(o => o.Document_ID === d.Document_ID) || {};
+      const hay = `${d.Document_ID} ${d.DO_ID} ${d.Customer_ID} ${d.FO_ID} ${ocr.Loan_ID || ''} ${ocr.Customer_Name || ''} ${ocr.Model || ''} ${ocr.Dealer || ''} ${ocr.OCR_Text || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    const canVerify = (STATE.actor.Role === 'SUPER ADMIN' || STATE.actor.Role === 'ADMIN');
+    document.getElementById('documentsTable').innerHTML = `
+      <thead><tr><th>Doc ID</th><th>DO ID</th><th>Loan ID (OCR)</th><th>Pages</th><th>OCR</th><th>Verification</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>${filtered.map(d => {
+        const ocr = STATE.data.ocrs.find(o => o.Document_ID === d.Document_ID) || {};
+        return `<tr>
+          <td><b>${esc(d.Document_ID)}</b></td><td>${esc(d.DO_ID)}</td><td>${esc(ocr.Loan_ID || '-')}</td>
+          <td>${esc(d.Page_Count)}</td><td>${esc(d.OCR_Status)}</td>
+          <td><span class="badge b-${d.Verification_Status === 'Verified' ? 'verified' : (d.Verification_Status === 'Rejected' ? 'rejected' : 'pending')}">${esc(d.Verification_Status)}</span></td>
+          <td>${esc(String(d.Uploaded_At).slice(0, 10))}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-primary btn-sm" onclick="openDocViewer('${d.Document_ID}')">View</button>
+            ${canVerify ? `<button class="btn btn-success btn-sm" onclick="verifyDocAction('${d.Document_ID}','Verified')">✓</button>
+            <button class="btn btn-danger btn-sm" onclick="verifyDocAction('${d.Document_ID}','Rejected')">✕</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('')}</tbody>`;
+  }
+
+  async function openDocViewer(docId) {
+    showLoader('Fetching authorized document...');
+    const res = await callBackend('getAuthorizedDocumentBase64', [STATE.token, docId]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    const dataUrl = `data:${res.mimeType};base64,${res.base64}`;
+    document.getElementById('docViewerTitle').innerText = res.fileName;
+    document.getElementById('docPdfFrame').src = dataUrl;
+    document.getElementById('docViewerActions').innerHTML = `
+      <a class="btn btn-success btn-sm" href="${dataUrl}" download="${esc(res.fileName)}">Download PDF</a>
+      <button class="btn btn-dark btn-sm" onclick="document.getElementById('docPdfFrame').contentWindow.print()">Print</button>`;
+    document.getElementById('docViewerModal').style.display = 'flex';
+  }
+
+  function closeDocViewer() {
+    document.getElementById('docPdfFrame').src = '';
+    document.getElementById('docViewerModal').style.display = 'none';
+  }
+
+  async function verifyDocAction(docId, decision) {
+    showLoader('Updating document status...');
+    const res = await callBackend('verifyOrRejectDocument', [STATE.token, docId, decision, '']);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('Document marked as ' + decision);
+    loadWorkspace();
+  }
+
+  function syncFollowupCustomer() {
+    const d = STATE.data.dos.find(x => x.DO_ID === document.getElementById('fuDoSelect').value);
+    if (d) document.getElementById('fuCustName').value = d.Customer_Name;
+  }
+
+  async function submitFollowupForm() {
+    const d = STATE.data.dos.find(x => x.DO_ID === document.getElementById('fuDoSelect').value) || {};
+    const payload = {
+      DO_ID: d.DO_ID || '', Customer_ID: d.Customer_ID || '',
+      Customer_Name: document.getElementById('fuCustName').value,
+      Followup_Date: document.getElementById('fuDate').value,
+      Next_Followup_Date: document.getElementById('fuNextDate').value,
+      Status: document.getElementById('fuStatus').value,
+      Remarks: document.getElementById('fuRemarks').value
+    };
+    if (!payload.Customer_Name) return showToast('Customer Name is required.');
+    showLoader('Saving follow-up...');
+    const res = await callBackend('saveFollowup', [STATE.token, payload]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('Follow-up recorded');
+    loadWorkspace();
+  }
+
+  function renderFollowupsTable() {
+    document.getElementById('followupsTable').innerHTML = `
+      <thead><tr><th>ID</th><th>DO ID</th><th>Customer</th><th>FO</th><th>Date</th><th>Next Date</th><th>Status</th><th>Remarks</th></tr></thead>
+      <tbody>${STATE.data.followups.map(f => `<tr>
+        <td>${esc(f.Followup_ID)}</td><td>${esc(f.DO_ID)}</td><td><b>${esc(f.Customer_Name)}</b></td>
+        <td>${esc(f.FO_ID)}</td><td>${esc(f.Followup_Date)}</td><td>${esc(f.Next_Followup_Date)}</td>
+        <td><span class="badge b-pending">${esc(f.Status)}</span></td><td>${esc(f.Remarks)}</td>
+      </tr>`).join('')}</tbody>`;
+  }
+
+  async function submitUserForm() {
+    const payload = {
+      UserID: document.getElementById('editUserId').value,
+      EmployeeID: document.getElementById('uEmpId').value,
+      Name: document.getElementById('uName').value,
+      Mobile: document.getElementById('uMobile').value,
+      Email: document.getElementById('uEmail').value,
+      Role: document.getElementById('uRole').value,
+      BranchID: document.getElementById('uBranch').value,
+      JoiningDate: document.getElementById('uJoinDate').value,
+      EmergencyContact: document.getElementById('uEmergency').value,
+      Status: document.getElementById('uStatus').value,
+      Password: document.getElementById('uPassword').value,
+      Address: document.getElementById('uAddress').value
+    };
+    showLoader('Saving user...');
+    const res = await callBackend('registerOrUpdateUser', [STATE.token, payload]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('User saved');
+    clearUserForm();
+    loadWorkspace();
+  }
+
+  function clearUserForm() {
+    ['editUserId','uEmpId','uName','uMobile','uEmail','uJoinDate','uEmergency','uPassword','uAddress'].forEach(id => document.getElementById(id).value = '');
+  }
+
+  function editUserRow(uid) {
+    const u = STATE.data.users.find(x => x.UserID === uid);
+    if (!u) return;
+    document.getElementById('editUserId').value = u.UserID;
+    document.getElementById('uEmpId').value = u.EmployeeID;
+    document.getElementById('uName').value = u.Name;
+    document.getElementById('uMobile').value = u.Mobile;
+    document.getElementById('uEmail').value = u.Email;
+    document.getElementById('uRole').value = u.Role;
+    document.getElementById('uBranch').value = u.BranchID;
+    document.getElementById('uJoinDate').value = u.JoiningDate;
+    document.getElementById('uEmergency').value = u.EmergencyContact;
+    document.getElementById('uStatus').value = u.Status;
+    document.getElementById('uAddress').value = u.Address;
+  }
+
+  function renderUsersTable() {
+    document.getElementById('usersTable').innerHTML = `
+      <thead><tr><th>User ID</th><th>Emp ID</th><th>Name</th><th>Mobile</th><th>Role</th><th>Branch</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${STATE.data.users.map(u => `<tr>
+        <td><b>${esc(u.UserID)}</b></td><td>${esc(u.EmployeeID)}</td><td>${esc(u.Name)}</td>
+        <td>${esc(u.Mobile)}</td><td>${esc(u.Role)}</td><td>${esc(u.BranchID)}</td>
+        <td><span class="badge ${u.Status === 'Active' ? 'b-active' : 'b-inactive'}">${esc(u.Status)}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="editUserRow('${u.UserID}')">Edit</button></td>
+      </tr>`).join('')}</tbody>`;
+  }
+
+  async function submitDealerForm() {
+    const payload = {
+      Dealer_ID: document.getElementById('editDealerId').value,
+      Dealer_Code: document.getElementById('dCode').value,
+      Dealer_Name: document.getElementById('dName').value,
+      Contact_Person: document.getElementById('dContactPerson').value,
+      Mobile: document.getElementById('dMobile').value,
+      GSTIN: document.getElementById('dGstin').value,
+      Branch_ID: document.getElementById('dBranch').value,
+      Status: document.getElementById('dStatus').value,
+      Address: document.getElementById('dAddress').value
+    };
+    showLoader('Saving dealer...');
+    const res = await callBackend('saveDealer', [STATE.token, payload]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('Dealer saved');
+    document.getElementById('editDealerId').value = '';
+    loadWorkspace();
+  }
+
+  function renderDealersTable() {
+    document.getElementById('dealersTable').innerHTML = `
+      <thead><tr><th>ID</th><th>Code</th><th>Dealer Name</th><th>Contact</th><th>Mobile</th><th>Total DO</th><th>Total Finance</th><th>Status</th></tr></thead>
+      <tbody>${STATE.data.dealers.map(d => {
+        const dDos = STATE.data.dos.filter(x => x.Dealer_ID === d.Dealer_ID);
+        const amt = dDos.reduce((s, x) => s + (Number(x.Finance_Amount) || 0), 0);
+        return `<tr><td>${esc(d.Dealer_ID)}</td><td>${esc(d.Dealer_Code)}</td><td><b>${esc(d.Dealer_Name)}</b></td>
+          <td>${esc(d.Contact_Person)}</td><td>${esc(d.Mobile)}</td><td>${dDos.length}</td>
+          <td>₹${amt.toLocaleString('en-IN')}</td><td>${esc(d.Status)}</td></tr>`;
+      }).join('')}</tbody>`;
+  }
+
+  async function submitModelForm() {
+    const payload = {
+      Model_ID: document.getElementById('editModelId').value,
+      Brand: document.getElementById('mBrand').value,
+      Model_Name: document.getElementById('mName').value,
+      Category: document.getElementById('mCategory').value,
+      MRP: document.getElementById('mMrp').value,
+      Status: document.getElementById('mStatus').value
+    };
+    showLoader('Saving model...');
+    const res = await callBackend('saveModel', [STATE.token, payload]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('Model saved');
+    document.getElementById('editModelId').value = '';
+    loadWorkspace();
+  }
+
+  function renderModelsTable() {
+    document.getElementById('modelsTable').innerHTML = `
+      <thead><tr><th>ID</th><th>Brand</th><th>Model</th><th>Category</th><th>MRP</th><th>Status</th></tr></thead>
+      <tbody>${STATE.data.models.map(m => `<tr>
+        <td>${esc(m.Model_ID)}</td><td><b>${esc(m.Brand)}</b></td><td>${esc(m.Model_Name)}</td>
+        <td>${esc(m.Category)}</td><td>₹${Number(m.MRP || 0).toLocaleString('en-IN')}</td><td>${esc(m.Status)}</td>
+      </tr>`).join('')}</tbody>`;
+  }
+
+  async function submitBranchForm() {
+    const payload = {
+      Branch_ID: document.getElementById('editBranchId').value,
+      Branch_Code: document.getElementById('bCode').value,
+      Branch_Name: document.getElementById('bName').value,
+      District: document.getElementById('bDistrict').value,
+      State: document.getElementById('bState').value,
+      Manager: document.getElementById('bManager').value,
+      Mobile: document.getElementById('bMobile').value,
+      Status: document.getElementById('bStatus').value,
+      Address: document.getElementById('bAddress').value
+    };
+    showLoader('Saving branch...');
+    const res = await callBackend('saveBranch', [STATE.token, payload]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('Branch saved');
+    document.getElementById('editBranchId').value = '';
+    loadWorkspace();
+  }
+
+  function renderBranchesTable() {
+    document.getElementById('branchesTable').innerHTML = `
+      <thead><tr><th>Branch ID</th><th>Code</th><th>Branch Name</th><th>District</th><th>Manager</th><th>Mobile</th><th>Status</th></tr></thead>
+      <tbody>${STATE.data.branches.map(b => `<tr>
+        <td><b>${esc(b.Branch_ID)}</b></td><td>${esc(b.Branch_Code)}</td><td>${esc(b.Branch_Name)}</td>
+        <td>${esc(b.District)}</td><td>${esc(b.Manager)}</td><td>${esc(b.Mobile)}</td><td>${esc(b.Status)}</td>
+      </tr>`).join('')}</tbody>`;
+  }
+
+  function renderSelectedReport() {
+    const type = document.getElementById('reportTypeSelect').value;
+    const q = (document.getElementById('reportSearchInput').value || '').toLowerCase();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let rows = [];
+
+    if (type === 'FO_PERF') {
+      rows = STATE.data.foProfiles.map(f => {
+        const fDos = STATE.data.dos.filter(d => d.FO_ID === f.FO_ID);
+        const app = fDos.filter(d => d.Status === 'Approved' || d.Status === 'Disbursed').length;
+        return {
+          FO_ID: f.FO_ID, FO_Name: f.Name, Branch: f.BranchID,
+          Todays_DO: fDos.filter(d => d.Date === todayStr).length,
+          Monthly_DO: fDos.filter(d => matchDatePreset(d.Date, 'MONTH')).length,
+          Total_DO: fDos.length,
+          Approved: fDos.filter(d => d.Status === 'Approved').length,
+          Pending: fDos.filter(d => d.Status === 'Pending' || d.Status === 'New').length,
+          Rejected: fDos.filter(d => d.Status === 'Rejected').length,
+          Disbursed: fDos.filter(d => d.Status === 'Disbursed').length,
+          Finance_Amount: fDos.reduce((s, x) => s + (Number(x.Finance_Amount) || 0), 0),
+          Approval_Rate: fDos.length ? Math.round((app / fDos.length) * 100) + '%' : '0%'
+        };
+      });
+    } else if (['DAILY_DO', 'WEEKLY_DO', 'MONTHLY_DO', 'FINANCE_RPT'].includes(type)) {
+      const preset = type === 'DAILY_DO' ? 'TODAY' : (type === 'WEEKLY_DO' ? 'WEEK' : (type === 'MONTHLY_DO' ? 'MONTH' : 'ALL'));
+      rows = STATE.data.dos.filter(d => matchDatePreset(d.Date, preset)).map(d => ({
+        DO_ID: d.DO_ID, Date: d.Date, FO: d.FO_Name, Customer: d.Customer_Name,
+        Dealer: d.Dealer_Name, Model: d.Model_Name, Finance_Amount: d.Finance_Amount, Status: d.Status
+      }));
+    } else if (type === 'DEALER_PERF') {
+      rows = STATE.data.dealers.map(dl => {
+        const dDos = STATE.data.dos.filter(d => d.Dealer_ID === dl.Dealer_ID);
+        return { Dealer_ID: dl.Dealer_ID, Dealer_Name: dl.Dealer_Name, Total_DO: dDos.length, Approved: dDos.filter(d => d.Status === 'Approved').length, Total_Amount: dDos.reduce((s, x) => s + (Number(x.Finance_Amount) || 0), 0) };
+      });
+    } else if (type === 'MODEL_PERF') {
+      rows = STATE.data.models.map(m => {
+        const mDos = STATE.data.dos.filter(d => d.Model_ID === m.Model_ID);
+        return { Model_ID: m.Model_ID, Brand: m.Brand, Model: m.Model_Name, Units: mDos.length, Finance_Amount: mDos.reduce((s, x) => s + (Number(x.Finance_Amount) || 0), 0) };
+      });
+    } else if (type === 'BRANCH_PERF') {
+      rows = STATE.data.branches.map(b => ({ Branch_ID: b.Branch_ID, Branch_Name: b.Branch_Name, District: b.District, Status: b.Status }));
+    } else if (type === 'CUSTOMER_RPT') {
+      rows = STATE.data.customers.map(c => ({ Customer_ID: c.Customer_ID, Name: c.Customer_Name, Mobile: c.Mobile, City: c.City, PAN: c.PAN, Aadhaar: c.Aadhaar, FO: c.FO_ID }));
+    } else if (type === 'DOC_RPT') {
+      rows = STATE.data.docs;
+    } else if (type === 'OCR_RPT') {
+      rows = STATE.data.ocrs.map(o => ({ Document_ID: o.Document_ID, DO_ID: o.DO_ID, Customer: o.Customer_Name, Loan_ID: o.Loan_ID, Amount: o.Sanction_Amount, Verified_By: o.Verified_By }));
+    } else if (type === 'FOLLOWUP_RPT') {
+      rows = STATE.data.followups;
+    } else if (type === 'AUDIT_RPT') {
+      rows = STATE.data.auditLogs;
+    } else if (type === 'LOGIN_RPT') {
+      rows = STATE.data.loginHistory;
+    }
+
+    rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(q));
+    STATE.lastReportRows = rows;
+
+    if (!rows.length) {
+      document.getElementById('reportTable').innerHTML = '<tbody><tr><td>No records found for this report.</td></tr></tbody>';
+      return;
+    }
+    const cols = Object.keys(rows[0]).filter(k => !k.startsWith('_'));
+    document.getElementById('reportTable').innerHTML = `
+      <thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  }
+
+  function exportActiveReportCSV() {
+    const rows = STATE.lastReportRows || [];
+    if (!rows.length) return showToast('No data to export.');
+    const cols = Object.keys(rows[0]).filter(k => !k.startsWith('_'));
+    const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => `"${String(r[c] == null ? '' : r[c]).replace(/"/g, '""')}"`).join(','))).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = document.getElementById('reportTypeSelect').value + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    callBackend('logReportExport', [STATE.token, document.getElementById('reportTypeSelect').value, '']).catch(() => {});
+  }
+
+  function exportModuleCSV(mod) {
+    document.getElementById('reportTypeSelect').value = mod === 'customers' ? 'CUSTOMER_RPT' : 'FINANCE_RPT';
+    renderSelectedReport();
+    exportActiveReportCSV();
+  }
+
+  function renderLogsAndNotifications() {
+    document.getElementById('auditTable').innerHTML = `
+      <thead><tr><th>Log ID</th><th>Date/Time</th><th>User</th><th>Role</th><th>Action</th><th>Module</th><th>Record</th><th>Remarks</th></tr></thead>
+      <tbody>${(STATE.data.auditLogs || []).map(l => `<tr>
+        <td>${esc(l.Log_ID)}</td><td>${esc(l.Date)} ${esc(l.Time)}</td><td>${esc(l.User_Name)}</td>
+        <td>${esc(l.Role)}</td><td><b>${esc(l.Action)}</b></td><td>${esc(l.Module)}</td>
+        <td>${esc(l.Record_ID)}</td><td>${esc(l.Remarks)}</td>
+      </tr>`).join('')}</tbody>`;
+
+    document.getElementById('loginHistoryTable').innerHTML = `
+      <thead><tr><th>Login ID</th><th>User ID</th><th>Name</th><th>Role</th><th>Date/Time</th><th>Status</th><th>Device</th><th>Logout</th></tr></thead>
+      <tbody>${(STATE.data.loginHistory || []).map(l => `<tr>
+        <td>${esc(l.Login_ID)}</td><td>${esc(l.User_ID)}</td><td>${esc(l.Name)}</td><td>${esc(l.Role)}</td>
+        <td>${esc(l.Date)} ${esc(l.Time)}</td><td>${esc(l.Login_Status)}</td><td>${esc(l.Device)}</td><td>${esc(l.Logout_Time || '-')}</td>
+      </tr>`).join('')}</tbody>`;
+
+    const notes = [];
+    STATE.data.docs.filter(d => d.Verification_Status === 'Pending Verification')
+      .forEach(d => notes.push(`📄 Document verification required: <b>${esc(d.Document_ID)}</b> (DO: ${esc(d.DO_ID)})`));
+    const todayStr = new Date().toISOString().slice(0, 10);
+    STATE.data.followups.filter(f => f.Next_Followup_Date === todayStr)
+      .forEach(f => notes.push(`📞 Follow-up due today: <b>${esc(f.Customer_Name)}</b> (${esc(f.DO_ID)})`));
+    STATE.data.dos.slice(-5).reverse()
+      .forEach(d => notes.push(`📋 DO ${esc(d.DO_ID)} — Status: <b>${esc(d.Status)}</b> (${esc(d.Customer_Name)})`));
+
+    document.getElementById('notifCount').innerText = notes.length;
+    document.getElementById('notificationsList').innerHTML = notes.length
+      ? notes.map(n => `<div style="padding:10px;border-bottom:1px solid #e2e8f0;font-size:13px;">${n}</div>`).join('')
+      : '<div style="color:#64748b;font-size:13px;">No new notifications.</div>';
+  }
+
+  function renderProfileView() {
+    const a = STATE.actor;
+    const myDos = STATE.data.dos;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    document.getElementById('profileInfoBox').innerHTML = `
+      <div style="display:flex;align-items:center;gap:14px;background:#f8fafc;padding:14px;border-radius:10px;border:1px solid #cbd5e1;">
+        <div style="width:52px;height:52px;border-radius:50%;background:#0073C0;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;">${esc(a.Name.charAt(0))}</div>
+        <div>
+          <div style="font-size:16px;font-weight:800;">${esc(a.Name)} <span class="badge b-active">${esc(a.Status)}</span></div>
+          <div style="font-size:12px;color:#475569;">User ID: ${esc(a.UserID)} • Emp ID: ${esc(a.EmployeeID)} • Role: ${esc(a.Role)}</div>
+          <div style="font-size:12px;color:#475569;">Mobile: ${esc(a.Mobile)} • Branch: ${esc(a.BranchID)} • Joined: ${esc(a.JoiningDate || '-')}</div>
+        </div>
+      </div>`;
+
+    document.getElementById('profileKpis').innerHTML = [
+      { label: "Today's DO", val: myDos.filter(d => d.Date === todayStr).length, cls: '' },
+      { label: 'This Week DO', val: myDos.filter(d => matchDatePreset(d.Date, 'WEEK')).length, cls: '' },
+      { label: 'This Month DO', val: myDos.filter(d => matchDatePreset(d.Date, 'MONTH')).length, cls: '' },
+      { label: 'Total DO', val: myDos.length, cls: '' },
+      { label: 'Approved', val: myDos.filter(d => d.Status === 'Approved').length, cls: 'green' },
+      { label: 'Pending', val: myDos.filter(d => d.Status === 'Pending' || d.Status === 'New').length, cls: 'amber' },
+      { label: 'Rejected', val: myDos.filter(d => d.Status === 'Rejected').length, cls: 'red' },
+      { label: 'Disbursed', val: myDos.filter(d => d.Status === 'Disbursed').length, cls: 'green' },
+      { label: 'Total Finance', val: '₹' + myDos.reduce((s, x) => s + (Number(x.Finance_Amount) || 0), 0).toLocaleString('en-IN'), cls: 'green' }
+    ].map(k => `<div class="kpi-card ${k.cls}"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div></div>`).join('');
+
+    document.getElementById('profEmail').value = a.Email || '';
+  }
+
+  async function saveOwnProfileChanges() {
+    const payload = {
+      Email: document.getElementById('profEmail').value,
+      EmergencyContact: document.getElementById('profEmergency').value,
+      Address: document.getElementById('profAddress').value
+    };
+    showLoader('Updating profile...');
+    const res = await callBackend('updateOwnProfile', [STATE.token, payload]);
+    hideLoader();
+    if (!res.ok) return showToast(res.error);
+    showToast('Profile updated');
+    loadWorkspace();
+  }
+</script>
+</body>
+</html>
