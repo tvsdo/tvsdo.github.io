@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Caveat:wght@600;700&family=Reenie+Beanie&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <title>Collect Master (UPI) | InvoiceWala</title>
+</head>
+<body>
+    <!-- ================= APP LOADING SPLASH SCREEN ================= -->
+    <div id="loadingScreen">
+        <div style="font-size: 28px; font-weight: 700; margin-bottom: 5px; letter-spacing: -0.5px;">⚡ INVOICEWALA</div>
+        <div style="font-size: 13px; opacity: 0.85; margin-bottom: 5px; font-weight: 300;">Powered by Biswajit AI Agent Engine</div>
+        <div class="spinner"></div>
+    </div>
+
+    <!-- ================= BISWAJIT AI BACKGROUND WORKER OVERLAY ================= -->
+    <div id="sajoAiLoader">
+        <div class="ai-pulse-box">
+            <div class="ai-spinner"></div>
+            <h4 style="margin-bottom: 5px; color: var(--primary-blue); font-weight: 700;">Biswajit AI is working...</h4>
+            <p id="sajoAiStatus" style="font-size: 12px; color: #666;">Processing document & extracting intelligence...</p>
+        </div>
+    </div>
+
+    <!-- ================= ROAMING FLOATING AI AGENT WIDGET ================= -->
+    <div id="roamingAiAgent" onclick="openSajoChatModal()" title="Click to chat with Biswajit AI">
+        🤖 <span id="roamingBubbleText" style="font-size: 12px; font-weight: bold;">Biswajit AI: Namaste! 👋</span>
+    </div>
+
+    <!-- ================= LOGIN & REGISTRATION SCREEN (NO SUBSCRIPTION) ================= -->
+    <div id="lockScreen" style="display:none;">
+        <div class="lock-box">
+            <h2>InvoiceWala</h2>
+            <p>Login or Register to Continue</p>
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+                <button type="button" id="tabAuthLogin" class="sa-tab-btn active" style="flex:1; padding:8px;" onclick="showAuthTab('login')">Login</button>
+                <button type="button" id="tabAuthRegister" class="sa-tab-btn" style="flex:1; padding:8px;" onclick="showAuthTab('register')">Register</button>
+            </div>
+            <div id="authLoginForm">
+                <div class="form-group"><input type="text" id="loginMobile" placeholder="Mobile Number"></div>
+                <div class="form-group"><input type="password" id="loginPassword" placeholder="Password"></div>
+                <button type="button" class="btn-activate" onclick="loginWithSheets()">LOGIN</button>
+            </div>
+            <div id="authRegisterForm" style="display:none;">
+                <div class="form-group"><input type="text" id="regName" placeholder="Full Name"></div>
+                <div class="form-group"><input type="text" id="regMobile" placeholder="Mobile Number"></div>
+                <div class="form-group"><input type="email" id="regEmail" placeholder="Email (Optional)"></div>
+                <div class="form-group"><input type="password" id="regPassword" placeholder="Create Password"></div>
+                <button type="button" class="btn-activate" onclick="registerWithSheets()">CREATE ACCOUNT</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN LOGIN MODAL -->
+    <div id="adminLoginModal" class="modal">
+        <div class="modal-content small-modal">
+            <h3>Admin Access <button class="close-btn" onclick="document.getElementById('adminLoginModal').style.display='none'">X</button></h3>
+            <div class="form-group">
+                <label>Enter Admin Code:</label>
+                <input type="password" id="adminSecretCode" placeholder="Enter code...">
+            </div>
+            <button class="btn btn-blue" style="width:100%" onclick="verifyAdminCode()">Login</button>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL / SUPER ADMIN DASHBOARD MODAL -->
+    <div id="adminPanelModal" class="modal">
+        <div class="modal-content" style="max-width: 820px;">
+            <h3>🛡️ Super Admin Panel <button class="close-btn" onclick="document.getElementById('adminPanelModal').style.display='none'">X</button></h3>
+            <div class="sa-tab-bar">
+                <button class="sa-tab-btn active" id="saTabKeys" onclick="switchSaTab('keys')">🔑 Master Keys</button>
+                <button class="sa-tab-btn" id="saTabUsers" onclick="switchSaTab('users')">👥 All User Profiles</button>
+                <button class="sa-tab-btn" id="saTabLogs" onclick="switchSaTab('logs')">📋 Every Activity Log</button>
+                <button class="sa-tab-btn" id="saTabData" onclick="switchSaTab('data')">🗂️ All Saved Data</button>
+                <button class="sa-tab-btn" id="saTabCustomers" onclick="switchSaTab('customers')">👥 All Customers</button>
+            </div>
+
+            <div id="saSectionKeys" style="overflow-y: auto; max-height: 60vh;">
+                <table class="history-table" id="adminKeysTable"></table>
+            </div>
+
+            <div id="saSectionUsers" style="display:none; overflow-y: auto; max-height: 60vh;">
+                <div style="margin-bottom:8px; font-size:11px; color:#64748b;">Every device/key profile that used this site (only Super Admin can view everyone's data):</div>
+                <div id="saUsersList"></div>
+            </div>
+
+            <div id="saSectionLogs" style="display:none;">
+                <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                    <select id="saUserFilter" class="tool-select" style="flex:1; min-width:160px; padding:6px;" onchange="renderSuperAdminLogs()">
+                        <option value="ALL">All Users</option>
+                    </select>
+                    <select id="saModuleFilter" class="tool-select" style="flex:1; min-width:140px; padding:6px;" onchange="renderSuperAdminLogs()">
+                        <option value="ALL">All Activities</option>
+                        <option value="invoice">Invoice</option>
+                        <option value="ach">ACH Signer</option>
+                        <option value="hyp">HYP Stamp</option>
+                        <option value="collect">Collect Master</option>
+                        <option value="dealer">Dealer</option>
+                        <option value="system">System / Auth</option>
+                    </select>
+                    <button class="btn btn-dark" style="flex:0; min-width:auto; padding:6px 12px;" onclick="exportAllActivityJSON()">📤 Export All</button>
+                </div>
+                <div style="overflow-y: auto; max-height: 55vh;">
+                    <table class="history-table" id="saActivityTable"></table>
+                </div>
+            </div>
+
+            <div id="saSectionCustomers" style="display:none; overflow-y: auto; max-height: 60vh;">
+                <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                    <input type="text" id="saCustSearch" class="tool-input" style="flex:1; min-width:160px; padding:6px;" placeholder="Search all customers..." onkeyup="renderSuperAdminCustomers()">
+                    <select id="saCustUserFilter" class="tool-select" style="flex:1; min-width:140px; padding:6px;" onchange="renderSuperAdminCustomers()">
+                        <option value="ALL">All Users</option>
+                    </select>
+                </div>
+                <div id="saCustomersList"></div>
+            </div>
+
+            <div id="saSectionData" style="display:none; overflow-y: auto; max-height: 60vh;">
+                <div style="display:flex; gap:8px; margin-bottom:10px;">
+                    <select id="saDataUserFilter" class="tool-select" style="flex:1; padding:6px;" onchange="renderSuperAdminAllData()">
+                        <option value="ALL">All Users Combined</option>
+                    </select>
+                </div>
+                <div id="saAllDataSummary" style="font-size:12px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SANCTION LETTER OCR PREVIEW & EDIT MODAL -->
+    <div id="sanctionPreviewModal" class="modal">
+        <div class="modal-content">
+            <h3>📝 Biswajit AI Review: Sanction Letter Data <button class="close-btn" onclick="document.getElementById('sanctionPreviewModal').style.display='none'">X</button></h3>
+            <p style="font-size:12px; color:#666; margin-bottom:15px;">Review and edit the extracted details before applying them to the invoice:</p>
+            
+            <div class="form-group">
+                <label>Loan ID / Ref (Prefixed WB & Capitalized):</label>
+                <input type="text" id="prevLoanId">
+            </div>
+            <div class="form-group">
+                <label>Customer Name:</label>
+                <input type="text" id="prevCustName">
+            </div>
+            <div class="form-group">
+                <label>Mobile Number:</label>
+                <input type="text" id="prevCustMob">
+            </div>
+            <div class="form-group">
+                <label>Customer Address:</label>
+                <textarea id="prevCustAddr" style="min-height:50px;"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Product Brand & Model:</label>
+                <input type="text" id="prevProductModel">
+            </div>
+            <div class="form-group">
+                <label>IMEI / Serial No (Optional):</label>
+                <input type="text" id="prevImei" placeholder="Enter IMEI / Serial Number...">
+            </div>
+            <div class="form-group">
+                <label>Product Cost / Rate (₹):</label>
+                <input type="number" id="prevProductRate">
+            </div>
+            <div class="form-group">
+                <label>DP Amount (E.Total Amount to be collected - ₹):</label>
+                <input type="number" id="prevDpAmount">
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-green" style="width:100%;" onclick="applySanctionDataToInvoice()">🚀 Confirm & Apply to Invoice</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DEALER EDIT & REVIEW MODAL -->
+    <div id="dealerReviewModal" class="modal">
+        <div class="modal-content small-modal">
+            <h3>📝 Review Extracted Dealer Details <button class="close-btn" onclick="document.getElementById('dealerReviewModal').style.display='none'">X</button></h3>
+            <p style="font-size:12px; color:#666; margin-bottom:12px;">Biswajit AI scanned the dealer bill. Please review and edit before registering:</p>
+            
+            <div class="form-group"><label>Shop Name *</label><input type="text" id="rev_name"></div>
+            <div class="form-group"><label>Proprietor Name</label><input type="text" id="rev_prop"></div>
+            <div class="form-group"><label>Full Address *</label><textarea id="rev_address" style="min-height: 40px;"></textarea></div>
+            <div class="form-group"><label>City (For Stamp)</label><input type="text" id="rev_short_addr"></div>
+            <div class="form-group"><label>Contact Number *</label><input type="text" id="rev_contact"></div>
+            <div class="form-group"><label>GSTIN</label><input type="text" id="rev_gstin"></div>
+            
+            <button class="btn btn-green" style="width:100%" onclick="confirmAndSaveScannedDealer()">✅ Confirm & Register Dealer</button>
+        </div>
+    </div>
+
+    <!-- BISWAJIT AI MULTILINGUAL CHAT ASSISTANT MODAL -->
+    <div id="sajoChatModal" class="modal">
+        <div class="modal-content" style="max-width: 650px;">
+            <h3>🤖 Biswajit AI Multilingual Agent <button class="close-btn" onclick="document.getElementById('sajoChatModal').style.display='none'">X</button></h3>
+            
+            <div style="display: flex; gap: 8px; margin-bottom: 12px; align-items: center; font-size: 12px;">
+                <b>Select Language / भाषा चुनिए:</b>
+                <select id="chatLangSelect" onchange="changeChatLanguage(this.value)" style="padding: 4px 8px; border-radius: 4px; border: 1px solid #ccc;">
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी (Hindi)</option>
+                    <option value="bn">বাংলা (Bengali)</option>
+                    <option value="ta">தமிழ் (Tamil)</option>
+                    <option value="te">తెలుగు (Telugu)</option>
+                    <option value="mr">मराठी (Marathi)</option>
+                    <option value="gu">ગુજરાતી (Gujarati)</option>
+                </select>
+            </div>
+
+            <div class="quick-chips" id="quickChipsContainer"></div>
+
+            <div style="background: #e0f2fe; border: 1px dashed var(--primary-blue); padding: 10px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong style="color:var(--primary-blue); font-size:12px;">📁 Convert Physical Invoice to Digital Version:</strong>
+                    <div style="font-size:11px; color:#555;">Upload bill image to review and auto-register dealer.</div>
+                </div>
+                <label class="upload-invoice-btn-chat">
+                    📤 Upload Invoice <input type="file" id="chatInvoiceUploadInput" accept="image/*" style="display:none;" onchange="sajoUploadAndConvertInvoice(event)">
+                </label>
+            </div>
+
+            <div class="chat-box-container">
+                <div class="chat-messages" id="chatMessagesBox">
+                    <div class="chat-bubble ai" id="welcomeAiBubble">Hello! I am <b>Biswajit AI</b>. I support multiple Indian languages. Ask me anything or upload an invoice!</div>
+                </div>
+                <div class="chat-input-bar">
+                    <input type="text" id="chatUserInput" placeholder="Type your question here..." onkeypress="if(event.key === 'Enter') sendSajoChat()">
+                    <button class="btn btn-blue" style="min-width: 80px; padding: 8px;" onclick="sendSajoChat()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= MODALS ================= -->
+    
+    <!-- Add Dealer Modal -->
+    <div id="dealerModal" class="modal">
+        <div class="modal-content small-modal">
+            <h3>Create Dealer <button class="close-btn" onclick="closeDealerModal()">X</button></h3>
+            <div class="ocr-section">
+                <label style="color:var(--primary-blue);"><strong>📸 Biswajit AI Dealer Bill Scanner:</strong></label>
+                <input type="file" id="ocrImageInput" accept="image/*" style="width:100%; margin-bottom:5px;">
+                <button class="btn btn-blue" style="width:100%; padding:8px;" onclick="runAI_OCR()">🤖 Biswajit AI Scan</button>
+                <div class="progress-bar-bg" id="ocrProgressBg"><div class="progress-bar-fill" id="ocrProgressFill"></div></div>
+                <div id="ocrStatus" style="font-size:11px; margin-top:5px;">Waiting for image...</div>
+            </div>
+            <div class="form-group"><label>Shop Name *</label><input type="text" id="new_name" placeholder="Will be extracted..."></div>
+            <div class="form-group"><label>Proprietor Name</label><input type="text" id="new_prop" placeholder="Will be extracted..."></div>
+            <div class="form-group"><label>Full Address *</label><textarea id="new_address" style="min-height: 40px;" placeholder="Will be extracted..."></textarea></div>
+            <div class="form-group"><label>City (For Stamp)</label><input type="text" id="new_short_addr" placeholder="Will be extracted..."></div>
+            <div class="form-group"><label>Contact Number *</label><input type="text" id="new_contact" placeholder="Will be extracted..."></div>
+            <div class="form-group"><label>GSTIN</label><input type="text" id="new_gstin" placeholder="Will be extracted..."></div>
+            <button class="btn btn-green" style="width:100%" onclick="saveNewDealer()">Save Dealer</button>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content">
+            <h3>Ledger History <button class="close-btn" onclick="closeHistoryModal()">X</button></h3>
+            <div style="overflow-x: auto; max-height: 60vh;">
+                <table class="history-table" id="historyTable"></table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACH Memory Vault Modal -->
+    <div id="achVaultModal" class="modal" style="z-index: 2000005;">
+        <div class="modal-content small-modal">
+            <h3>🗄️ ACH Memory Vault <button class="close-btn" onclick="document.getElementById('achVaultModal').style.display='none'">X</button></h3>
+            <div id="achVaultList" style="max-height: 55vh; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+
+    <!-- Collect Master History Modal -->
+    <div id="cmHistoryModal" class="modal" style="z-index: 2000010;">
+        <div class="modal-content small-modal">
+            <h3>📜 Recent Collect Master Transactions <button class="close-btn" onclick="document.getElementById('cmHistoryModal').style.display='none'">X</button></h3>
+            <div id="cmHistoryList" style="max-height: 55vh; overflow-y: auto;"></div>
+            <button class="btn btn-red" style="width:100%; margin-top:10px;" onclick="cmClearHistory()">Clear All History</button>
+        </div>
+    </div>
+
+    <!-- Collect Master Past Transaction QR Modal -->
+    <div id="cmHistoryQrModal" class="modal" style="z-index: 2000015;">
+        <div class="modal-content small-modal" style="text-align:center;">
+            <h3>Past Transaction QR <button class="close-btn" onclick="document.getElementById('cmHistoryQrModal').style.display='none'">X</button></h3>
+            <h4 id="cmHistModalCompany" style="font-size:16px; color:#0f172a; margin-bottom:4px;">Company</h4>
+            <p id="cmHistModalCustomer" style="font-size:12px; color:#475569;"></p>
+            <p id="cmHistModalLoan" style="font-size:11px; color:#64748b; margin-bottom:10px;"></p>
+            <div class="cm-qr-box" id="cmHistQrBox">
+                <canvas id="cmHistQrCanvas" style="width:180px; height:180px; display:block;"></canvas>
+                <div style="font-size:10px; font-weight:700; color:var(--dark-blue); margin-top:6px;">Tap QR to Pay</div>
+            </div>
+            <div><span id="cmHistModalAmount" class="cm-amount-pill" style="font-size:18px; padding:6px 20px;">₹0</span></div>
+            <button class="btn btn-blue" style="width:100%; margin-top:10px;" id="cmHistPayBtn">Pay Now</button>
+        </div>
+    </div>
+
+
+    <div id="appLayout" style="display:flex;">
+        <!-- Top Navbar -->
+        <div class="top-navbar no-print">
+            <div class="nav-left">
+                <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+                <h1 id="pageTitleText">Enterprise Home</h1>
+            </div>
+            <div class="nav-right" style="display:flex; gap:8px; align-items:center;">
+                <button onclick="togglePcMode()" id="pcModeToggleBtn" style="background:#005A9C; color:white; border:none; padding:6px 10px; border-radius:4px; font-size:11px; cursor:pointer;">💻 PC Mode</button>
+                <span id="navQuotaText">V 3.0 (All-in-One)</span>
+            </div>
+        </div>
+
+        <!-- Sidebar / Drawer -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+        <div class="sidebar no-print" id="sidebar">
+            <div class="sidebar-header">
+                <h2 id="sidebarUserName">Biswajit Das</h2>
+                <p id="sidebarUserRole">USR-00001 (SUPER ADMIN)</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li id="menu-home" class="active" onclick="window.location.href='index.html'">🏠 Home Dashboard</li>
+                <li id="menu-dashboard" onclick="window.location.href='dashboard.html'">📊 Invoice Dashboard</li>
+                <li id="menu-apply" onclick="window.location.href='invoice.html'">🧾 Tax Invoice (PC Mode)</li>
+                <li id="menu-ach" onclick="window.location.href='ach.html'">✍️ NACH 3-Sig PDF</li>
+                <li id="menu-customers" onclick="window.location.href='customers.html'">📷 Sanction Scanner</li>
+                <li id="menu-sanctiondocs" onclick="window.location.href='sanction-docs.html'">📄 Sanction Documents</li>
+                <li id="menu-followups" onclick="window.location.href='followups.html'">📞 Follow-ups</li>
+                <li id="menu-hyp" onclick="window.location.href='hyp.html'">🔖 HYP Stamp & Seal</li>
+                <li id="menu-collect" class="active" onclick="window.location.href='collect.html'">💳 Collect Master (UPI)</li>
+                <li id="menu-usersfo" onclick="openAdminLogin()">🛡️ Users & FO</li>
+                <li id="menu-dealers" onclick="openDealerModal()">🏪 Dealers</li>
+                <li id="menu-models" onclick="window.location.href='models.html'">📱 Models</li>
+                <li id="menu-branches" onclick="window.location.href='branches.html'">🏢 Branches</li>
+                <li id="menu-auditlogs" onclick="openAdminLogin()">📝 Audit & Login Logs</li>
+                <li id="menu-reports" onclick="window.location.href='reports.html'">📈 Reports & Excel</li>
+                <li id="menu-notifications" onclick="window.location.href='notifications.html'">🔔 Notifications</li>
+                <li id="menu-profile" onclick="window.location.href='profile.html'">👤 Profile</li>
+                <li id="menu-terms" onclick="window.location.href='terms.html'">📜 Terms & Conditions</li>
+                <li id="menu-connect" onclick="window.location.href='connect.html'">📞 Connect Me</li>
+                <li onclick="openSajoChatModal()">🤖 Biswajit AI Chat</li>
+                <li class="logout-item" onclick="logoutApp()">🚪 Logout</li>
+            </ul>
+        </div>
+
+
+        <div class="main-content">
+<div id="view-collect" class="view-section active">
+                <div class="cm-metric-bar">
+                    <div>
+                        <div style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Total Standee Generations</div>
+                        <h4 id="cmMetricImpressions">0</h4>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-dark" style="min-width:auto; padding:7px 12px;" onclick="cmOpenHistoryModal()">📜 History</button>
+                        <button class="btn btn-orange" style="min-width:auto; padding:7px 12px;" onclick="cmGenerateCoffeeQR()">☕ ₹50 Tip</button>
+                    </div>
+                </div>
+
+                <!-- Step 1: Config & Setup -->
+                <div id="cmSetupArea">
+                    <div class="cm-grid">
+                        <!-- Merchant Profile Card -->
+                        <div class="ui-card" style="margin-bottom:0;">
+                            <div class="ui-card-title">
+                                <span>🔐 Merchant Profile</span>
+                                <span style="font-size:10px; background:#dcfce7; color:#166534; padding:3px 8px; border-radius:12px; font-weight:700;">Encrypted VPA</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Merchant UPI ID (Hidden):</label>
+                                <div class="cm-vpa-wrap">
+                                    <input type="password" id="cmUpiId" value="mobileandmoreshop@axl" placeholder="merchant@upi">
+                                    <button type="button" class="cm-vpa-toggle" onclick="cmToggleVpaVisibility()" id="cmVpaEyeBtn" title="Show/Hide UPI ID">🙈</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Brand Logo (Optional):</label>
+                                <div class="cm-logo-row">
+                                    <div class="cm-logo-preview">
+                                        <img id="cmLogoPreviewImg" src="" alt="Logo">
+                                        <span id="cmLogoDefaultIcon">🏪</span>
+                                    </div>
+                                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                        <input type="file" id="cmLogoFileInput" accept="image/*" style="display:none;" onchange="cmHandleLogoUpload(event)">
+                                        <button type="button" class="btn btn-blue" style="min-width:auto; padding:6px 12px; font-size:11px;" onclick="document.getElementById('cmLogoFileInput').click()">📤 Upload</button>
+                                        <button type="button" class="btn btn-red" style="min-width:auto; padding:6px 10px; font-size:11px;" onclick="cmRemoveLogo()">Remove</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" class="form-group">
+                                <div>
+                                    <label>Agent Name:</label>
+                                    <input type="text" id="cmAgentName" value="Rahul Verma" placeholder="Agent Name">
+                                </div>
+                                <div>
+                                    <label>Company Name:</label>
+                                    <input type="text" id="cmCompanyName" value="MOBILE AND MORE" placeholder="Company Name">
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:6px; margin-top:8px;">
+                                <select id="cmProfileDropdown" class="tool-select" onchange="cmLoadSelectedProfile()" style="flex:1; padding:8px;"></select>
+                                <button class="btn btn-blue" style="flex:0; min-width:65px; padding:8px;" onclick="cmSaveProfile()">Save</button>
+                                <button class="btn btn-red" style="flex:0; min-width:45px; padding:8px;" onclick="cmDeleteProfile()">🗑️</button>
+                            </div>
+                        </div>
+
+                        <!-- Collection Bill Details Card -->
+                        <div class="ui-card" style="margin-bottom:0;">
+                            <div class="ui-card-title">
+                                <span>💳 Collection Bill Details</span>
+                                <span style="font-size:10px; background:#e0f2fe; color:var(--dark-blue); padding:3px 8px; border-radius:12px; font-weight:700;">NPCI Direct</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Customer / Payer Name:</label>
+                                <input type="text" id="cmCustomerName" value="Amit Kumar" placeholder="e.g. Amit Kumar">
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" class="form-group">
+                                <div>
+                                    <label>Amount (INR ₹):</label>
+                                    <input type="number" id="cmAmount" value="500" placeholder="0" style="font-size:16px; font-weight:800; color:var(--dark-blue);">
+                                </div>
+                                <div>
+                                    <label>Loan / Ref ID:</label>
+                                    <input type="text" id="cmLoanId" value="5001" placeholder="LN-5001">
+                                </div>
+                            </div>
+                            <button class="btn btn-blue" style="width:100%; padding:13px; font-size:13px; margin-top:10px;" onclick="cmProceedToStandee()">
+                                ✨ Generate Collect Master Standee
+                            </button>
+                            <button class="btn btn-dark" style="width:100%; padding:9px; font-size:11px; margin-top:8px;" onclick="cmToggleCompliance()">
+                                ⚖️ Compliance & Zero-Liability Protocol
+                            </button>
+                            <div id="cmComplianceContent" class="cm-compliance-box">
+                                <b>Direct Settlement:</b> All collections execute directly to the validated merchant account under the NPCI UPI framework without intermediate escrow.<br>
+                                <b>Reference Binding:</b> Customer Name and Loan/Ref ID are encoded directly into the UPI transaction note for audit clarity.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Standee & Direct UPI Payment -->
+                <div id="cmStandeeArea" style="display:none;">
+                    <div class="ui-card" style="padding:12px 16px; display:flex; justify-content:space-between; align-items:center;">
+                        <button class="btn btn-dark" style="flex:0; min-width:auto; padding:7px 14px;" onclick="cmBackToSetup()">← Modify Details</button>
+                        <span style="font-size:11px; font-weight:700; color:#166534; background:#dcfce7; padding:4px 12px; border-radius:20px;">● Collect Master Verified</span>
+                    </div>
+
+                    <div class="cm-standee-wrap">
+                        <div class="cm-standee-card">
+                            <div class="cm-badge">✓ Collect Master Official Standee</div>
+                            <div class="cm-merchant-head">
+                                <div class="cm-merchant-logo-sm">
+                                    <img id="cmCardLogoImg" src="" alt="Logo">
+                                    <span id="cmCardLogoDef">🏪</span>
+                                </div>
+                                <h3 id="cmCardCompany" style="font-size:20px; font-weight:900; color:#0f172a; text-transform:uppercase;">MOBILE AND MORE</h3>
+                            </div>
+                            <div id="cmCardAgent" style="font-size:12px; color:#64748b; font-weight:600; margin-bottom:6px;">Agent: Rahul Verma</div>
+                            <div style="display:inline-block; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; padding:4px 12px; font-size:12px; color:#334155;">
+                                Payer: <strong id="cmCardCustomerName" style="color:#0f172a;">Amit Kumar</strong>
+                            </div>
+
+                            <div class="cm-qr-box" onclick="cmLaunchUpi('generic')" title="Tap to Open UPI App">
+                                <div class="cm-qr-inner">
+                                    <canvas id="cmQrCanvas"></canvas>
+                                    <div class="cm-qr-center-logo">
+                                        <img id="cmQrCenterImg" src="" alt="Logo">
+                                        <span id="cmQrCenterDef">🛡️</span>
+                                    </div>
+                                </div>
+                                <div style="font-size:10px; font-weight:800; color:var(--dark-blue); margin-top:8px; text-transform:uppercase;">Tap QR or Scan to Pay</div>
+                            </div>
+
+                            <div><span id="cmCardAmount" class="cm-amount-pill">₹500</span></div>
+                            <div style="font-size:12px; color:#475569; font-weight:600;">Loan / Agreement ID: <strong id="cmCardLoanId" style="color:#0f172a;">5001</strong></div>
+                            <div style="font-size:11px; color:#059669; font-weight:700; margin-top:4px;">🔒 Direct Merchant Settlement Verified</div>
+
+                            <div class="cm-upi-grid">
+                                <button class="cm-upi-btn" onclick="cmLaunchUpi('gpay')">Google Pay</button>
+                                <button class="cm-upi-btn" onclick="cmLaunchUpi('phonepe')">PhonePe</button>
+                                <button class="cm-upi-btn" onclick="cmLaunchUpi('paytm')">Paytm</button>
+                                <button class="cm-upi-btn primary" onclick="cmLaunchUpi('generic')">⚡ Any UPI App</button>
+                            </div>
+
+                            <button class="btn btn-green" style="width:100%; margin-top:12px; padding:12px;" onclick="cmDownloadStandee()">
+                                📥 Download HD Standee Card
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        window.addEventListener("DOMContentLoaded", () => {
+            if (typeof switchView === "function") {
+                const orig = switchView;
+                switchView = function(viewName) {
+                    const routes = {"home": "index.html", "dashboard": "dashboard.html", "apply": "invoice.html", "ach": "ach.html", "customers": "customers.html", "sanctiondocs": "sanction-docs.html", "followups": "followups.html", "hyp": "hyp.html", "collect": "collect.html", "models": "models.html", "branches": "branches.html", "reports": "reports.html", "notifications": "notifications.html", "profile": "profile.html", "terms": "terms.html", "connect": "connect.html"};
+                    if (routes[viewName] && !window.location.pathname.endsWith(routes[viewName])) {
+                        window.location.href = routes[viewName];
+                        return;
+                    }
+                    orig(viewName);
+                };
+            }
+            if ("collect" === "home" && typeof renderEnterpriseHome === "function") renderEnterpriseHome();
+            if ("collect" === "dashboard" && typeof renderDashboardCards === "function") renderDashboardCards();
+            if ("collect" === "customers" && typeof cdmRenderList === "function") cdmRenderList();
+            if ("collect" === "sanctiondocs" && typeof renderSanctionDocs === "function") renderSanctionDocs();
+            if ("collect" === "followups" && typeof renderFollowUps === "function") renderFollowUps();
+            if ("collect" === "models" && typeof renderModels === "function") renderModels();
+            if ("collect" === "branches" && typeof renderBranches === "function") renderBranches();
+            if ("collect" === "notifications" && typeof renderNotifications === "function") renderNotifications();
+            if ("collect" === "profile" && typeof renderUserProfile === "function") renderUserProfile();
+        });
+    </script>
+</body>
+</html>
